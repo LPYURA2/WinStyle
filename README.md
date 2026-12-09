@@ -1,4 +1,5 @@
-# WinStyle — WS-04B
-**Скачал → установил → запустил → пользуешься.** Будущее обновление StyleOS — «Протокол совместимости».
-[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md).
-Ветка feature/ws04b-memory-api. База WS-04A 217/217, CI 48417089888 SUCCESS. Собственный PE с VirtualAlloc/VirtualFree/VirtualProtect, реальные 4 КиБ страницы в ограниченной arena, отдельный child, ограниченный seccomp mprotect. 8 новых тестов (ожидаемо 225), CI ещё проверить, локально не запускалось. Это узкий эксперимент, не полноценный allocator или sandbox. [Отчёт](docs/WS04B.md). sh run.sh; sh run_sanitizers.sh. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Архивы сохранять. Сначала самостоятельная версия, затем интеграция.
+# WinStyle
+Независимая штатная среда Windows-приложений рядом с .tea. Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости». Пока лабораторный прототип.
+[PROJECT](docs/PROJECT.md) · [AGENTS](AGENTS.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md) · [Интеграция](docs/INTEGRATION.md).
+WS-04B bf10cbcca0fee64340fa95c4e64d7ac43ce1ebb8, CI 48419763228 SUCCESS, 225/225, 100553 прежних fuzz. Три ограниченных memory API на собственном PE, реальные страницы. [Отчёт](docs/WS04B.md).
+Linux x86-64: sh run.sh; sh run_sanitizers.sh. Не полноценный sandbox. Не запускать произвольные EXE. Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Перед обновлением main архивировать прежнюю вершину. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Сначала самостоятельная версия.
