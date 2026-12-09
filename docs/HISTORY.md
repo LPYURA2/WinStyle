@@ -18,3 +18,5 @@
 - WS-03C: fa6fc63faa62b2a1c9cacd89fca085c034707609, CI 48413498516 SUCCESS 160/160, 60553 прежних fuzz, seccomp host leaf-probe; WS-03B архивирован. Далее WS-03D.
 
 - WS-03D: 69d233d78847fff90bbb08bb6f363b50629d0087, CI 48414190736 SUCCESS 172/172, 60553 прежних fuzz; отдельный брокер GET_PID. WS-03C архивирован. Далее WS-03E.
+
+- WS-03E: 8587e9f5fc3ac6ad9de52522b5057fd910de0756, CI 48415473743 SUCCESS 187/187, 80553 fuzz-входа/операции; модель событий и дескрипторов, IPC fuzz. WS-03D архивирован. Далее WS-03F.
