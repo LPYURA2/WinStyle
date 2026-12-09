@@ -14,3 +14,5 @@
 - WS-03A: e705bd4166060a540fcccbe3a5240f26b60ce324, CI 45979039941 SUCCESS 143/143, 60553 прежних fuzz; trusted PE host probe, отдельный процесс и контролируемый сбой. WS-02B4 архивирован. Следом WS-03B.
 
 - WS-03B: ea58d9a45b91cbce8aec96d18b3ab52f90192a0d, CI 45998261814 SUCCESS, 150/150, 60553 прежних fuzz, GetCurrentProcessId через IAT. WS-03A архивирован. Владелец назвал будущее обновление StyleOS «Протокол совместимости». Далее WS-03C.
+
+- WS-03C: fa6fc63faa62b2a1c9cacd89fca085c034707609, CI 48413498516 SUCCESS 160/160, 60553 прежних fuzz, seccomp host leaf-probe; WS-03B архивирован. Далее WS-03D.
