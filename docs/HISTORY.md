@@ -16,3 +16,5 @@
 - WS-03B: ea58d9a45b91cbce8aec96d18b3ab52f90192a0d, CI 45998261814 SUCCESS, 150/150, 60553 прежних fuzz, GetCurrentProcessId через IAT. WS-03A архивирован. Владелец назвал будущее обновление StyleOS «Протокол совместимости». Далее WS-03C.
 
 - WS-03C: fa6fc63faa62b2a1c9cacd89fca085c034707609, CI 48413498516 SUCCESS 160/160, 60553 прежних fuzz, seccomp host leaf-probe; WS-03B архивирован. Далее WS-03D.
+
+- WS-03D: 69d233d78847fff90bbb08bb6f363b50629d0087, CI 48414190736 SUCCESS 172/172, 60553 прежних fuzz; отдельный брокер GET_PID. WS-03C архивирован. Далее WS-03E.
