@@ -2,7 +2,7 @@
 from pecheck import Image, require
 from pemap import model
 
-def inspect_fixture(raw,APIS):
+def inspect_fixture(raw,APIS,*,extra_dirs=()):
     require(type(raw) is bytes,'immutable fixture')
     i=Image(raw)
     require(i.size<=65536 and i.size%4096==0,'fixture size')
@@ -27,7 +27,7 @@ def inspect_fixture(raw,APIS):
     span=((s.span+4095)//4096)*4096
     require(s.rva+span<=i.size,'code range')
     require(all(not sec.flags&0x80000000 for sec in i.sections),'writable section unsupported')
-    require(all(not z or n in (1,3,12) for n,(_,z) in enumerate(i.dirs)),'unsupported fixture directory')
+    require(all(not z or n in (1,3,12)+extra_dirs for n,(_,z) in enumerate(i.dirs)),'unsupported fixture directory')
     require(s.rva<=i.entry<s.rva+s.virtual_size,'entry range')
     return model(raw).data,i.entry,s.rva,span,slots
 

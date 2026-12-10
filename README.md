@@ -1,5 +1,3 @@
-# WinStyle
-Независимая штатная среда Windows-приложений рядом с .tea. Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости». Пока лабораторный прототип.
-[PROJECT](docs/PROJECT.md) · [AGENTS](AGENTS.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md) · [Интеграция](docs/INTEGRATION.md).
-WS-05D 7f750f6bd1e1fc9564f112e9c0c95fe8719e55c2, CI 48509279190 SUCCESS, 270/270, 100553 прежних fuzz. Два реальных host threads исполняют собственный PE, TLS и per-thread last_error, индивидуальный syscall filter. [Отчёт](docs/WS05D.md).
-Linux x86-64: sh run.sh; sh run_sanitizers.sh. Не полноценный sandbox. Не запускать произвольные EXE. Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Перед обновлением main архивировать прежнюю вершину. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Сначала самостоятельная версия.
+# WinStyle — WS-05E
+[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [COMPATIBILITY](docs/COMPATIBILITY.md) · [FIRST_RELEASE](docs/FIRST_RELEASE.md).
+WS-05D accepted 270/270, 100553 fuzz. WS-05E: restricted CreateThread, wait, exit-code and close on two precreated one-shot workers; own PE requests real callback execution. 5 new tests (expected 275), CI pending, not locally tested. No arbitrary callbacks/files, no full Windows thread runtime or sandbox. Only LPYURA2/WinStyle; no StyleOS/kernel changes. [Report](docs/WS05E.md).
