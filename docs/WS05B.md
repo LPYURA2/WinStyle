@@ -1,3 +1,6 @@
 # WS-05B — общий профиль и контекст процесса
 Общий runtime/profile.py выносит проверку узкого PE профиля из WS-05A, переиспользуется WS-05B; оба child собираются из одного ws05a/child.c, дополнительный context включается build-time флагом. Добавлены GetCommandLineW, GetModuleHandleW(NULL), GetModuleFileNameW(NULL/root), GetLastError и SetLastError. Синтетическое имя C:\WinStyle\fixture.exe и командная строка, UTF-16, без раскрытия host path/environment. Выходной буфер проверяется по RW-странице модели runtime, проверяются длина, выравнивание, truncation, ошибки 6/87/122/126. Сохранены остальные 12 API, IPC и seccomp. 8 новых тестов, ожидаемо 259, CI не подтверждён, локально не запускалось.
 Ограничения: не PEB/TEB, не реальный путь или аргументы пользователя, один поток и локальный last_error, не все API выставляют ошибки. Ненулевое имя GetModuleHandleW не поддерживается. GetModuleFileNameW принимает только RW arena, не stack. Командная строка статична. Не универсальный loader, не sandbox, не запуск неизвестных EXE. Далее общая runtime linking/инициализация DLL и process/thread context, отдельный аудит границы. StyleOS и ядро не менять.
+
+## Приёмка
+CI 48506454716 SUCCESS для ef0daedac3e48ca19c0c5e2974a0618c4d17b9de. 259/259, все 8 новых тестов; 100553 прежних fuzz, 0 неожиданных исключений. Ограничения остаются.
