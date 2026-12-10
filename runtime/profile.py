@@ -7,19 +7,32 @@ def inspect_fixture(raw,APIS,*,extra_dirs=(),library='kernel32.dll'):
     i=Image(raw)
     require(i.size<=65536 and i.size%4096==0,'fixture size')
     require(not i.reloc_targets,'fixture relocations unsupported')
-    require(len(i.import_slots)==len(APIS) and len(i.iat_terminators)==1,'import count')
+    expected={library:set(APIS)} if type(library) is str else {k:set(v) for k,v in library.items()}
+    require(set().union(*expected.values())==set(APIS) and sum(map(len,expected.values()))==len(APIS),'API profile')
+    require(len(i.import_slots)==len(APIS) and len(i.iat_terminators)==len(expected),'import count')
     start,size=i.directory(12)
     slots={}
+    groups={k:[] for k in expected}
     for dll,symbol,slot,original in i.import_slots:
-        require(dll.lower()==library and symbol in APIS and symbol not in slots,'unexpected API')
+        require(dll.lower() in expected and symbol in expected[dll.lower()] and symbol not in slots,'unexpected API')
         require(i.u64(i.rva(slot,8))==original,'IAT differs from lookup')
         require(size and start<=slot and slot+8<=start+size,'IAT range')
         require(not i.section(slot,8).flags&0x20000000,'executable IAT')
         slots[symbol]=slot
+        groups[dll.lower()].append(slot)
     require(set(slots)==set(APIS),'API set')
-    term=i.iat_terminators[0]
-    require(sorted(slots.values())==list(range(start,start+8*len(APIS),8)) and
-            term==start+8*len(APIS) and term+8<=start+size,'IAT layout')
+    terms=set(i.iat_terminators)
+    require(len(terms)==len(expected),'duplicate terminator')
+    for group in groups.values():
+        require(bool(group),'missing import library')
+        g=sorted(group)
+        require(g==list(range(g[0],g[0]+8*len(g),8)) and g[-1]+8 in terms,'IAT group')
+        term=g[-1]+8
+        require(start<=term and term+8<=start+size and i.u64(i.rva(term,8))==0,'IAT terminator')
+        require(not i.section(term,8).flags&0x20000000,'executable terminator')
+        terms.remove(term)
+    require(not terms,'unexpected terminator')
+    require(sorted(list(slots.values())+list(i.iat_terminators))==list(range(start,start+8*(len(APIS)+len(expected)),8)),'IAT layout')
     code=[s for s in i.sections if s.flags&0x20000000]
     require(len(code)==1 and code[0].name=='.text','one code section')
     s=code[0]
