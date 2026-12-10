@@ -67,7 +67,7 @@ class Result:
     requests:int
     remaining:tuple
     snapshot:tuple
-def run(service,mode='normal'):
+def run(service,mode='normal',*,adapter=None):
     if mode not in ('normal','trap'):raise ValueError('fixed fixture mode')
     session=Session(service);snapshot=None
     try:
@@ -81,7 +81,10 @@ def run(service,mode='normal'):
                     _,_,op,_,a,b,_=wire.PACKET.unpack(raw)
                     if op==DESTROY and a%2==0 and a//2 in session.windows:snapshot=service.host_snapshot(a//2)
                     response=session.dispatch(raw)
-                    if op==SHOW and b==5 and wire.PACKET.unpack(response)[4]==0:
+                    status=wire.PACKET.unpack(response)[4]
+                    if adapter is not None and status==0:
+                        adapter.after_request(session,op,a,b)
+                    if adapter is None and op==SHOW and b==5 and wire.PACKET.unpack(response)[4]==0:
                         service.host_focus(a//2);service.host_key(a//2,65,True)
                         service.host_mouse(a//2,1,2,WM_LBUTTONDOWN)
                     wire.write_packet(infd,response,deadline)
@@ -95,5 +98,8 @@ def run(service,mode='normal'):
                     try:os.killpg(child.pid,signal.SIGKILL)
                     except ProcessLookupError:pass
                     child.wait()
-    finally:session.close()
+    finally:
+        try:
+            if adapter is not None:adapter.detach_all()
+        finally:session.close()
     return Result(session.seq,service.counts(),snapshot)

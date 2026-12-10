@@ -1,5 +1,3 @@
-# WinStyle
-Независимая штатная среда Windows-приложений рядом с .tea. Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости». Пока лабораторный прототип.
-[PROJECT](docs/PROJECT.md) · [AGENTS](AGENTS.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md) · [Файловая архитектура](docs/FILESYSTEM.md) · [GUI](docs/GUI.md) · [Интеграция](docs/INTEGRATION.md).
-WS-07C 7134fc9c4287baa11f8f5e5620147d2689159415, CI 48557096899 SUCCESS, 342/342, 120553 fuzz. Ограниченные USER32/GDI32 на собственном PE, реальные пиксели в памяти и scripted input. [Отчёт](docs/WS07C.md).
-Linux x86-64: sh run.sh; sh run_sanitizers.sh. Не полноценный sandbox. Не запускать произвольные EXE. Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Перед обновлением main архивировать прежнюю вершину. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Сначала самостоятельная версия.
+# WinStyle — WS-07D
+[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [GUI](docs/GUI.md) · [FIRST_RELEASE](docs/FIRST_RELEASE.md).
+WS-07C accepted 342/342, 120553 fuzz. WS-07D: trusted Tk/X11 test-host presenter, actual mapped window, BGRA conversion, X server pixel readback, host keyboard/mouse event bridge and crash cleanup. 5 new tests (expected 347), mandatory Xvfb CI; pending, not locally tested. No StyleOS integration or arbitrary EXE. Only LPYURA2/WinStyle. [Report](docs/WS07D.md).
