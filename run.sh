@@ -43,6 +43,7 @@ sh ws07a/build.sh
 sh ws07c/build.sh
 sh ws07e/build.sh
 sh ws07f/build.sh
+sh ws07g/build.sh
 python3 -m unittest discover -s tests -v
 python3 tests/fuzz.py
 python3 tests/fuzz_exports.py

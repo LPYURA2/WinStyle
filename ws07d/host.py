@@ -79,7 +79,7 @@ class Presenter:
             self.detach_all();self.root.destroy();self.closed=True
     def after_request(self,session,op,a,b):
         if op==gui.SHOW:self.show(a//2,b==5)
-        elif op in (gui.PIXEL,gui.BLIT,gui.FRAME_COMMIT):
+        elif op in (gui.PIXEL,gui.BLIT,gui.FRAME_COMMIT,gui.SHARED_PRESENT):
             h=session.dcs.get(a)
             if h in self.views:self.present(h)
         elif op==gui.DESTROY:self.detach(a//2)

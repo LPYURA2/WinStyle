@@ -1,6 +1,9 @@
 /* Fixed owned fixture. All file operations go to a separate broker. */
 #define _GNU_SOURCE
 #include <stdint.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
@@ -12,7 +15,7 @@
 #define VERSION 3u
 #define CAP 256u
 #define BAD ((void *)UINTPTR_MAX)
-enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT,FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT };
+enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT,FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT,SHARED_PRESENT };
 #ifdef WS_FRAME
 #define ARENA_SIZE 262144u
 #define REQUEST_LIMIT 2048u
@@ -23,6 +26,10 @@ enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT,FRAME_BEGIN,F
 struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
 _Static_assert(sizeof(struct packet)==288,"wire size");
 static unsigned char *root,*arena;
+#ifdef WS_SHARED
+static unsigned char *shared_pixels;
+#define SHARED_SIZE 256000u
+#endif
 static uint32_t seq;
 static int broken;
 static int transfer(long nr,int fd,void *buf,size_t n) {
@@ -118,6 +125,13 @@ static int __attribute__((ms_abi,noinline)) set_dib(void *dc,int x,int y,uint32_
        (info->image_size&&info->image_size!=width*height*4)||!range(bits,width*height*4))return 0;
 #ifdef WS_FRAME
     if(width*height>60) {
+#ifdef WS_SHARED
+        struct packet q={.op=SHARED_PRESENT,.a=(uintptr_t)dc},r;
+        uint32_t header[4]={(uint32_t)x,(uint32_t)y,width,height};
+        memcpy(shared_pixels,bits,(size_t)width*height*4);
+        memcpy(q.data,header,16);
+        return registry_rpc(&q,&r)?0:(int)r.b;
+#else
         struct packet q={.op=FRAME_BEGIN,.a=(uintptr_t)dc},r;
         uint32_t header[4]={(uint32_t)x,(uint32_t)y,width,height};
         memcpy(q.data,header,16);
@@ -131,6 +145,7 @@ static int __attribute__((ms_abi,noinline)) set_dib(void *dc,int x,int y,uint32_
         }
         struct packet end={.op=FRAME_COMMIT,.a=(uintptr_t)dc};
         return registry_rpc(&end,&r)?0:(int)r.b;
+#endif
     }
 #endif
     struct packet q={.op=BLIT,.a=(uintptr_t)dc},r;
@@ -146,7 +161,20 @@ static int limit(int k,rlim_t v) {struct rlimit r={v,v};return setrlimit(k,&r);}
     memcpy(root+IAT_##name,&fp,8); } while(0)
 typedef uint64_t (__attribute__((ms_abi)) *entry_fn)(uint64_t,void *);
 int main(int argc,char **argv) {
+#ifdef WS_SHARED
+    if(argc!=3)return 64;
+    char *end=NULL;
+    long fd=strtol(argv[2],&end,10);
+    if(!end||*end||fd<3||fd>2147483647L)return 64;
+    struct stat st;
+    int seals=fcntl((int)fd,F_GET_SEALS);
+    if(fstat((int)fd,&st)||st.st_size!=SHARED_SIZE||seals<0||
+       (seals&(F_SEAL_GROW|F_SEAL_SHRINK|F_SEAL_SEAL))!=(F_SEAL_GROW|F_SEAL_SHRINK|F_SEAL_SEAL))return 70;
+    shared_pixels=mmap(NULL,SHARED_SIZE,PROT_READ|PROT_WRITE,MAP_SHARED,(int)fd,0);
+    if(shared_pixels==MAP_FAILED||close((int)fd))return 70;
+#else
     if(argc!=2)return 64;
+#endif
     unsigned mode;
     if(!strcmp(argv[1],"normal"))mode=0;
     else if(!strcmp(argv[1],"trap"))mode=1;
