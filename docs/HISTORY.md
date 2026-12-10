@@ -52,3 +52,5 @@
 - WS-07A: 3b0c0c6d74fda82c8bd7c797f2f0e068b672b978, CI 48527802599 SUCCESS 323/323, 110553 fuzz; combined file/registry services. WS-06D архивирован. Далее WS-07B.
 
 - WS-07B: 83c51011a4f44ff756ad6224087d630a0111921a, CI 48532417862 SUCCESS 335/335, 120553 fuzz; headless window service. WS-07A архивирован. Далее WS-07C.
+
+- WS-07C: 7134fc9c4287baa11f8f5e5620147d2689159415, CI 48557096899 SUCCESS 342/342, 120553 fuzz; restricted USER32/GDI32. WS-07B архивирован. Далее WS-07D.
