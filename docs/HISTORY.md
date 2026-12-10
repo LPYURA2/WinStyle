@@ -46,3 +46,5 @@
 - WS-06B: 37cde89db488ded5ce402ef089f49eb16ba23ba6, CI 48516061441 SUCCESS 298/298, 110553 fuzz; file IPC и собственный PE. WS-06A архивирован; ошибочный alias archive/ws06b сохранён, индекс уточнён. Далее WS-06C.
 
 - WS-06C: 9c97971032e7bb9536614c472af4d89e8ab6baac, CI 48521522039 SUCCESS 309/309, 110553 fuzz; Unicode file API и автономный реестр. WS-06B архивирован как archive/ws06b-dfaa757. Далее WS-06D.
+
+- WS-06D: 0de9ca3e37d4c0a14267925e0cea4703ba662627, CI 48526774614 SUCCESS 317/317, 110553 fuzz; registry API. WS-06C архивирован. Далее WS-07A.
