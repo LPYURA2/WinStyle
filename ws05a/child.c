@@ -11,6 +11,10 @@
 #include "../runtime/dll.h"
 #include "../runtime/events.h"
 
+#ifdef WS_PROCESS_CONTEXT
+#include "../runtime/process.h"
+#endif
+
 #define GET_PID 7u
 static uint32_t __attribute__((ms_abi,noinline)) get_pid(void) {
     uint64_t value=0;
@@ -47,6 +51,13 @@ int main(int argc,char **argv) {
     arena=((uintptr_t)reserved+ARENA-1)&~((uintptr_t)ARENA-1);
     memcpy(root,fixture,sizeof fixture);
     memcpy(dll,dll_data,sizeof dll_data);
+#ifdef WS_PROCESS_CONTEXT
+    PATCH(GetCommandLineW,command_line);
+    PATCH(GetModuleHandleW,module_handle);
+    PATCH(GetModuleFileNameW,module_filename);
+    PATCH(GetLastError,get_last_error);
+    PATCH(SetLastError,set_last_error);
+#endif
     PATCH(GetCurrentProcessId,get_pid);
     PATCH(CreateEventW,create);
     PATCH(SetEvent,set);
