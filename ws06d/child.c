@@ -34,7 +34,7 @@ static uint32_t rpc(struct packet *q,struct packet *r) {
     memset(r,0,sizeof *r);
     if(transfer(SYS_write,1,q,sizeof *q)||transfer(SYS_read,0,r,sizeof *r)||
        r->magic!=MAGIC||r->version!=VERSION||r->op!=q->op||r->seq!=seq||r->a>65535) {
-        broken=1;last_error=31;return 0;
+        broken=1;return 31;
     }
     return (uint32_t)r->a;
 }
