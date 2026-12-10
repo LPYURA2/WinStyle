@@ -1,3 +1,5 @@
-# WinStyle — WS-07H
-[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [TEST_PLATFORM](docs/TEST_PLATFORM.md) · [GUI](docs/GUI.md) · [FIRST_RELEASE](docs/FIRST_RELEASE.md).
-WS-07G accepted 365/365, 120553 fuzz. WS-07H: restricted RegisterClassW/UnregisterClassW, owned WndProc, DispatchMessageW, DefWindowProcW, PostQuitMessage, WM_QUIT. 5 new tests (expected 370), CI pending, not locally tested. No full Win32 GUI, arbitrary EXE or StyleOS integration. Only LPYURA2/WinStyle. [Report](docs/WS07H.md).
+# WinStyle
+Независимая штатная среда Windows-приложений рядом с .tea. Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости». Пока лабораторный прототип.
+[PROJECT](docs/PROJECT.md) · [AGENTS](AGENTS.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md) · [Файловая архитектура](docs/FILESYSTEM.md) · [Графика](docs/GUI.md) · [Испытательная платформа](docs/TEST_PLATFORM.md) · [Интеграция](docs/INTEGRATION.md).
+WS-07H 9cde48b2a5ed06586355a5398367c2fcc2af60d4, CI 48564333243 SUCCESS, 370/370, 120553 fuzz. Оконные классы, собственный WndProc, dispatch, X11 pixel readback. [Отчёт](docs/WS07H.md).
+Linux x86-64: sh run.sh; sh run_sanitizers.sh. Не полноценный sandbox. Не запускать произвольные EXE. Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Перед обновлением main архивировать прежнюю вершину. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Сначала самостоятельная версия.

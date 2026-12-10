@@ -62,3 +62,5 @@
 - WS-07F: 4330676d38e57ac5c51d3f620b4d7df6ffb4d082, CI 48561507557 SUCCESS 360/360, 120553 fuzz; staged full frame. WS-07E архивирован. Далее WS-07G.
 
 - WS-07G: bd99f1b1645323f31a451608fa0cbe5b500c493e, CI 48562840734 SUCCESS 365/365, 120553 fuzz; shared-memory frame. WS-07F архивирован. Далее WS-07H.
+
+- WS-07H: 9cde48b2a5ed06586355a5398367c2fcc2af60d4, CI 48564333243 SUCCESS 370/370, 120553 fuzz; window classes and guest WndProc. WS-07G архивирован. Далее WS-07I.
