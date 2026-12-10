@@ -8,12 +8,13 @@ from wsbroker import ProtocolError
 from wswindows import WindowService,WindowError,WM_LBUTTONDOWN
 CHILD=Path(__file__).resolve().parents[1]/'build/ws07c/child'
 CREATE,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT,FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT,SHARED_PRESENT=range(40,53)
+SET_TIMER,KILL_TIMER=53,54
 SHARED_SIZE=256000
 MSG=struct.Struct('<QIIQQIiiI')
 class Session:
-    def __init__(self,service,*,frame=False,shared=None):
+    def __init__(self,service,*,frame=False,shared=None,timers=False):
         self.service=service;self.sid=service.session()
-        self.frame=frame;self.pending=None;self.shared=shared
+        self.timers=timers;self.frame=frame;self.pending=None;self.shared=shared
         self.windows={};self.dcs={};self.next=1
         self.seq=0;self.done=False;self.closed=False
     def close(self):
@@ -45,10 +46,19 @@ class Session:
         if self.closed or self.done or self.seq>=(2048 if self.frame else wire.MAX_REQUESTS):raise ProtocolError('state')
         if type(raw) is not bytes or len(raw)!=wire.PACKET.size:raise ProtocolError('size')
         m,v,op,seq,a,b,data=wire.PACKET.unpack(raw)
-        if (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or not CREATE<=op<=(SHARED_PRESENT if self.shared is not None else (FRAME_COMMIT if self.frame else BLIT)):raise ProtocolError('header')
+        if (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or not (CREATE<=op<=(SHARED_PRESENT if self.shared is not None else (FRAME_COMMIT if self.frame else BLIT)) or (self.timers and op in (SET_TIMER,KILL_TIMER))):raise ProtocolError('header')
         if self.pending is not None and op not in (FRAME_CHUNK,FRAME_COMMIT):raise ProtocolError('frame in progress')
         if op in (FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT):
             return self.frame_request(op,seq,a,b,data)
+        if op in (SET_TIMER,KILL_TIMER):
+            interval=struct.unpack_from('<I',data)[0]
+            if any(data[4:]) or (op==KILL_TIMER and interval):raise ProtocolError('timer framing')
+            self.seq=seq
+            if a%2 or a//2 not in self.windows:return wire.packet(op,seq,6)
+            try:
+                value=self.service.set_timer(self.sid,a//2,b,interval) if op==SET_TIMER else int(self.service.kill_timer(self.sid,a//2,b))
+                return wire.packet(op,seq,0,value)
+            except WindowError:return wire.packet(op,seq,87)
         if op==SHARED_PRESENT:
             x,y,w,h=struct.unpack_from('<iiII',data)
             if b or any(data[16:]) or not 1<=w<=320 or not 1<=h<=200 or w*h*4>len(self.shared):raise ProtocolError('shared frame header')
@@ -112,7 +122,9 @@ class Result:
     requests:int
     remaining:tuple
     snapshot:tuple
-def run(service,mode='normal',*,adapter=None,raster=False,frame=False,shared=False,classes=False):
+def run(service,mode='normal',*,adapter=None,raster=False,frame=False,shared=False,classes=False,timers=False):
+    if type(timers) is not bool or (timers and (classes or shared or raster or frame)):raise ValueError('timer profile')
+    if timers:return _run(service,mode,adapter=adapter,classes=True,timers=True)
     if type(classes) is not bool or (classes and (shared or raster or frame)):raise ValueError('profile')
     if classes:return _run(service,mode,adapter=adapter,classes=True)
     if type(shared) is not bool or (shared and (raster or frame)):raise ValueError('profile')
@@ -126,14 +138,15 @@ def run(service,mode='normal',*,adapter=None,raster=False,frame=False,shared=Fal
             return _run(service,mode,adapter=adapter,shared_area=area,shared_fd=fd)
     finally:os.close(fd)
 
-def _run(service,mode='normal',*,adapter=None,raster=False,frame=False,shared_area=None,shared_fd=None,classes=False):
+def _run(service,mode='normal',*,adapter=None,raster=False,frame=False,shared_area=None,shared_fd=None,classes=False,timers=False):
     if mode not in ('normal','trap'):raise ValueError('fixed fixture mode')
     if type(raster) is not bool or type(frame) is not bool or (frame and raster):raise ValueError('profile')
     child_path=CHILD.parent.parent/'ws07f'/'child' if frame else (CHILD.parent.parent/'ws07e'/'child' if raster else CHILD)
     if classes:child_path=CHILD.parent.parent/'ws07h'/'child'
+    if timers:child_path=CHILD.parent.parent/'ws07i'/'child'
     if shared_area is not None:child_path=CHILD.parent.parent/'ws07g'/'child'
     args=[str(child_path),mode]+([str(shared_fd)] if shared_fd is not None else [])
-    session=Session(service,frame=frame,shared=shared_area);snapshot=None
+    session=Session(service,frame=frame,shared=shared_area,timers=timers);snapshot=None
     try:
         with subprocess.Popen(args,pass_fds=(() if shared_fd is None else (shared_fd,)),stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,close_fds=True,start_new_session=True,bufsize=0,env={'LC_ALL':'C'}) as child:
             deadline=time.monotonic()+(10.0 if frame else wire.TIMEOUT)

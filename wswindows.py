@@ -4,6 +4,7 @@ from collections import deque
 from dataclasses import dataclass,field
 from threading import RLock
 import struct
+import time
 MAX_SIDE=4096
 MAX_BYTES=64*1024*1024
 MAX_WINDOWS=256
@@ -15,6 +16,8 @@ WM_PAINT=15
 WM_CLOSE=16
 WM_KEYDOWN=256
 WM_KEYUP=257
+WM_TIMER=275
+MAX_TIMERS=1024
 WM_MOUSEMOVE=512
 WM_LBUTTONDOWN=513
 WM_LBUTTONUP=514
@@ -46,7 +49,8 @@ class _Session:
     queue:deque=field(default_factory=deque)
 
 class WindowService:
-    def __init__(self):
+    def __init__(self,*,clock=time.monotonic_ns):
+        self._clock=clock;self._timers={}
         self._lock=RLock();self._next=1;self._sessions={};self._windows={};self._bytes=0;self._focus=None
     def _id(self):
         check(self._next<=0xffffffffffffffff,'id exhaustion')
@@ -132,11 +136,36 @@ class WindowService:
             w.pixels=pixels;w.width=width;w.height=height;self._bytes+=n-old
             self._enqueue(s,Message(h,WM_SIZE,0,width|(height<<16)))
             self.invalidate(s,h)
+    def set_timer(self,s,h,ident,interval):
+        with self._lock:
+            self._window(s,h)
+            check(integer(ident,1,0x7fffffffffffffff) and integer(interval,0,0x7fffffff),'timer arguments')
+            key=(h,ident)
+            check(key in self._timers or len(self._timers)<MAX_TIMERS,'timer budget')
+            period=max(10,interval)*1000000
+            self._timers[key]=(period,self._clock()+period)
+            return ident
+    def kill_timer(self,s,h,ident):
+        with self._lock:
+            self._window(s,h)
+            check(integer(ident,1,0x7fffffffffffffff),'timer id')
+            return self._timers.pop((h,ident),None) is not None
+    def _timer_message(self,s,remove):
+        now=self._clock()
+        due=[(deadline,h,ident,period) for (h,ident),(period,deadline) in self._timers.items()
+             if self._windows[h].owner==s and deadline<=now]
+        if not due:return None
+        deadline,h,ident,period=min(due)
+        if remove:
+            self._timers[h,ident]=(period,deadline+((now-deadline)//period+1)*period)
+        return Message(h,WM_TIMER,ident,0)
+    def timer_count(self):
+        with self._lock:return len(self._timers)
     def next_message(self,s,*,remove=True):
         with self._lock:
             q=self._session(s).queue
-            if not q:return None
             check(type(remove) is bool,'remove flag')
+            if not q:return self._timer_message(s,remove)
             if not remove:return q[0]
             m=q.popleft()
             if m.code==WM_PAINT:self._window(s,m.hwnd).dirty=False
@@ -174,6 +203,7 @@ class WindowService:
         with self._lock:
             w=self._window(s,h);self._bytes-=len(w.pixels);del self._windows[h]
             if self._focus==h:self._focus=None
+            for key in [key for key in self._timers if key[0]==h]:del self._timers[key]
             ss=self._session(s);ss.queue=deque(m for m in ss.queue if m.hwnd!=h)
     def close_session(self,s):
         with self._lock:

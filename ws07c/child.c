@@ -15,7 +15,7 @@
 #define VERSION 3u
 #define CAP 256u
 #define BAD ((void *)UINTPTR_MAX)
-enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT,FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT,SHARED_PRESENT };
+enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT,FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT,SHARED_PRESENT,SET_TIMER,KILL_TIMER };
 #ifdef WS_FRAME
 #define ARENA_SIZE 262144u
 #define REQUEST_LIMIT 2048u
@@ -233,6 +233,18 @@ static int __attribute__((ms_abi,noinline)) set_dib(void *dc,int x,int y,uint32_
 }
 #endif
 static int limit(int k,rlim_t v) {struct rlimit r={v,v};return setrlimit(k,&r);}
+#ifdef WS_TIMERS
+static uint64_t __attribute__((ms_abi,noinline)) set_timer(void *h,uint64_t ident,uint32_t interval,void *callback) {
+    struct packet q={.op=SET_TIMER,.a=(uintptr_t)h,.b=ident},r;
+    if(callback||!ident)return 0;
+    memcpy(q.data,&interval,4);
+    return registry_rpc(&q,&r)?0:r.b;
+}
+static int __attribute__((ms_abi,noinline)) kill_timer(void *h,uint64_t ident) {
+    struct packet q={.op=KILL_TIMER,.a=(uintptr_t)h,.b=ident},r;
+    return !registry_rpc(&q,&r)&&r.b==1;
+}
+#endif
 #define PATCH(name,fn) do { __typeof__(&(fn)) fp=&(fn); \
     _Static_assert(sizeof fp==8,"x64 pointer"); \
     _Static_assert(IAT_##name+8<=sizeof fixture,"IAT bound"); \
@@ -278,6 +290,10 @@ int main(int argc,char **argv) {
     PATCH(DispatchMessageW,dispatch_message);
     PATCH(DefWindowProcW,def_window_proc);
     PATCH(PostQuitMessage,post_quit);
+#ifdef WS_TIMERS
+    PATCH(SetTimer,set_timer);
+    PATCH(KillTimer,kill_timer);
+#endif
 #endif
     if(mprotect(root,sizeof fixture,PROT_READ)||mprotect(root+FIX_CODE,FIX_CODE_SIZE,PROT_READ|PROT_EXEC))return 70;
     if(install_policy())return 75;
