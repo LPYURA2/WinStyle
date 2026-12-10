@@ -2,7 +2,7 @@
 from pecheck import Image, require
 from pemap import model
 
-def inspect_fixture(raw,APIS,*,extra_dirs=()):
+def inspect_fixture(raw,APIS,*,extra_dirs=(),library='kernel32.dll'):
     require(type(raw) is bytes,'immutable fixture')
     i=Image(raw)
     require(i.size<=65536 and i.size%4096==0,'fixture size')
@@ -11,7 +11,7 @@ def inspect_fixture(raw,APIS,*,extra_dirs=()):
     start,size=i.directory(12)
     slots={}
     for dll,symbol,slot,original in i.import_slots:
-        require(dll.lower()=='kernel32.dll' and symbol in APIS and symbol not in slots,'unexpected API')
+        require(dll.lower()==library and symbol in APIS and symbol not in slots,'unexpected API')
         require(i.u64(i.rva(slot,8))==original,'IAT differs from lookup')
         require(size and start<=slot and slot+8<=start+size,'IAT range')
         require(not i.section(slot,8).flags&0x20000000,'executable IAT')
