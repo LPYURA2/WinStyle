@@ -70,6 +70,8 @@ int main(int argc,char **argv) {
         if(change(root+FIX_CODE,PROT_READ|PROT_WRITE)!=-1||errno!=EPERM) _exit(78);
         if(syscall(SYS_getpid)!=-1||errno!=EPERM) _exit(79);
         if(syscall(SYS_write,2,"",0)!=-1||errno!=EPERM) _exit(80);
+        if(syscall(SYS_read,1,root,0)!=-1||errno!=EPERM) _exit(83);
+        if(syscall(SYS_mmap,NULL,4096,PROT_READ,MAP_PRIVATE|MAP_ANONYMOUS,-1,0)!=-1||errno!=EPERM) _exit(84);
         if(change(slot(0),PROT_READ|PROT_WRITE)||change(slot(0),PROT_NONE)) _exit(81);
         if(toggle(PROT_READ|PROT_EXEC)||toggle(PROT_NONE)) _exit(82);
         _exit(0);
