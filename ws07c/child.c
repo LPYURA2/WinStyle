@@ -12,7 +12,14 @@
 #define VERSION 3u
 #define CAP 256u
 #define BAD ((void *)UINTPTR_MAX)
-enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT };
+enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT,FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT };
+#ifdef WS_FRAME
+#define ARENA_SIZE 262144u
+#define REQUEST_LIMIT 2048u
+#else
+#define ARENA_SIZE 4096u
+#define REQUEST_LIMIT 64u
+#endif
 struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
 _Static_assert(sizeof(struct packet)==288,"wire size");
 static unsigned char *root,*arena;
@@ -29,7 +36,7 @@ static int transfer(long nr,int fd,void *buf,size_t n) {
     return 0;
 }
 static uint32_t registry_rpc(struct packet *q,struct packet *r) {
-    if(broken||seq>=64) return 31;
+    if(broken||seq>=REQUEST_LIMIT) return 31;
     q->magic=MAGIC;q->version=VERSION;q->seq=++seq;
     memset(r,0,sizeof *r);
     if(transfer(SYS_write,1,q,sizeof *q)||transfer(SYS_read,0,r,sizeof *r)||
@@ -40,7 +47,7 @@ static uint32_t registry_rpc(struct packet *q,struct packet *r) {
 }
 static int range(const void *p,size_t n) {
     uintptr_t x=(uintptr_t)p,b=(uintptr_t)arena;
-    return x>=b&&x-b<=4096&&n<=4096-(x-b);
+    return x>=b&&x-b<=ARENA_SIZE&&n<=ARENA_SIZE-(x-b);
 }
 
 
@@ -100,10 +107,32 @@ struct bitmap_info {uint32_t size;int32_t width,height;uint16_t planes,bits;uint
 _Static_assert(sizeof(struct bitmap_info)==40,"BITMAPINFOHEADER");
 static int __attribute__((ms_abi,noinline)) set_dib(void *dc,int x,int y,uint32_t width,uint32_t height,int sx,int sy,uint32_t start,uint32_t lines,const void *bits,const struct bitmap_info *info,uint32_t usage) {
     if(!range(info,sizeof *info)||(uintptr_t)info%4||sx||sy||start||usage||lines!=height||
-       !width||!height||width>60||height>60||width*height>60||
+       !width||!height||
+#ifdef WS_FRAME
+       width>320||height>200||
+#else
+       width>60||height>60||width*height>60||
+#endif
        info->size!=40||info->width!=(int32_t)width||info->height!=-(int32_t)height||
        info->planes!=1||info->bits!=32||info->compression||info->used||info->important||
        (info->image_size&&info->image_size!=width*height*4)||!range(bits,width*height*4))return 0;
+#ifdef WS_FRAME
+    if(width*height>60) {
+        struct packet q={.op=FRAME_BEGIN,.a=(uintptr_t)dc},r;
+        uint32_t header[4]={(uint32_t)x,(uint32_t)y,width,height};
+        memcpy(q.data,header,16);
+        if(registry_rpc(&q,&r))return 0;
+        size_t total=(size_t)width*height*4;
+        for(size_t offset=0;offset<total;offset+=CAP) {
+            struct packet chunk={.op=FRAME_CHUNK,.a=(uintptr_t)dc,.b=offset};
+            size_t count=total-offset<CAP?total-offset:CAP;
+            memcpy(chunk.data,(const unsigned char *)bits+offset,count);
+            if(registry_rpc(&chunk,&r))return 0;
+        }
+        struct packet end={.op=FRAME_COMMIT,.a=(uintptr_t)dc};
+        return registry_rpc(&end,&r)?0:(int)r.b;
+    }
+#endif
     struct packet q={.op=BLIT,.a=(uintptr_t)dc},r;
     uint32_t header[4]={(uint32_t)x,(uint32_t)y,width,height};
     memcpy(q.data,header,16);memcpy(q.data+16,bits,width*height*4);
@@ -124,7 +153,7 @@ int main(int argc,char **argv) {
     else return 64;
     if(limit(RLIMIT_CORE,0)||limit(RLIMIT_CPU,3)||limit(RLIMIT_AS,128u*1024u*1024u)||sysconf(_SC_PAGESIZE)!=4096)return 70;
     root=mmap(NULL,sizeof fixture,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
-    arena=mmap(NULL,4096,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    arena=mmap(NULL,ARENA_SIZE,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
     if(root==MAP_FAILED||arena==MAP_FAILED)return 70;
     memcpy(root,fixture,sizeof fixture);
     PATCH(CreateWindowExW,create_window);

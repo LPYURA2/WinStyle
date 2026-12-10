@@ -7,21 +7,47 @@ from ws06d.broker import wide
 from wsbroker import ProtocolError
 from wswindows import WindowService,WindowError,WM_LBUTTONDOWN
 CHILD=Path(__file__).resolve().parents[1]/'build/ws07c/child'
-CREATE,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT=range(40,49)
+CREATE,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT,FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT=range(40,52)
 MSG=struct.Struct('<QIIQQIiiI')
 class Session:
-    def __init__(self,service):
+    def __init__(self,service,*,frame=False):
         self.service=service;self.sid=service.session()
+        self.frame=frame;self.pending=None
         self.windows={};self.dcs={};self.next=1
         self.seq=0;self.done=False;self.closed=False
     def close(self):
         if not self.closed:
-            self.service.close_session(self.sid);self.windows.clear();self.dcs.clear();self.closed=True
+            self.service.close_session(self.sid);self.windows.clear();self.dcs.clear();self.pending=None;self.closed=True
+    def frame_request(self,op,seq,a,b,data):
+        if not self.frame:raise ProtocolError('frame disabled')
+        if op==FRAME_BEGIN:
+            x,y,w,h=struct.unpack_from('<iiII',data)
+            if self.pending is not None or b or any(data[16:]) or not 1<=w<=320 or not 1<=h<=200:raise ProtocolError('frame header')
+            self.seq=seq
+            if a not in self.dcs:return wire.packet(op,seq,6)
+            self.pending=(a,x,y,w,h,bytearray())
+            return wire.packet(op,seq)
+        if self.pending is None:raise ProtocolError('no frame')
+        dc,x,y,w,h,buf=self.pending
+        total=w*h*4
+        if a!=dc:raise ProtocolError('frame DC')
+        if op==FRAME_CHUNK:
+            n=min(wire.CAP,total-len(buf))
+            if b!=len(buf) or n<=0 or any(data[n:]):raise ProtocolError('frame offset or padding')
+            buf.extend(data[:n]);self.seq=seq
+            return wire.packet(op,seq)
+        if b or any(data) or len(buf)!=total:raise ProtocolError('incomplete frame')
+        self.service.blit(self.sid,self.dcs[dc],x,y,w,h,bytes(buf))
+        self.pending=None;self.seq=seq
+        return wire.packet(op,seq,0,h)
     def dispatch(self,raw):
-        if self.closed or self.done or self.seq>=wire.MAX_REQUESTS:raise ProtocolError('state')
+        if self.closed or self.done or self.seq>=(2048 if self.frame else wire.MAX_REQUESTS):raise ProtocolError('state')
         if type(raw) is not bytes or len(raw)!=wire.PACKET.size:raise ProtocolError('size')
         m,v,op,seq,a,b,data=wire.PACKET.unpack(raw)
-        if (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or not CREATE<=op<=BLIT:raise ProtocolError('header')
+        if (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or not CREATE<=op<=(FRAME_COMMIT if self.frame else BLIT):raise ProtocolError('header')
+        if self.pending is not None and op not in (FRAME_CHUNK,FRAME_COMMIT):raise ProtocolError('frame in progress')
+        if op in (FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT):
+            return self.frame_request(op,seq,a,b,data)
         title=None
         if op==CREATE:title=wide(data)
         elif op==PIXEL:
@@ -75,14 +101,14 @@ class Result:
     requests:int
     remaining:tuple
     snapshot:tuple
-def run(service,mode='normal',*,adapter=None,raster=False):
+def run(service,mode='normal',*,adapter=None,raster=False,frame=False):
     if mode not in ('normal','trap'):raise ValueError('fixed fixture mode')
-    if type(raster) is not bool:raise ValueError('profile')
-    child_path=CHILD.parent.parent/'ws07e'/'child' if raster else CHILD
-    session=Session(service);snapshot=None
+    if type(raster) is not bool or type(frame) is not bool or (frame and raster):raise ValueError('profile')
+    child_path=CHILD.parent.parent/'ws07f'/'child' if frame else (CHILD.parent.parent/'ws07e'/'child' if raster else CHILD)
+    session=Session(service,frame=frame);snapshot=None
     try:
         with subprocess.Popen([str(child_path),mode],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,close_fds=True,start_new_session=True,bufsize=0,env={'LC_ALL':'C'}) as child:
-            deadline=time.monotonic()+wire.TIMEOUT
+            deadline=time.monotonic()+(10.0 if frame else wire.TIMEOUT)
             try:
                 infd=child.stdin.fileno();outfd=child.stdout.fileno()
                 os.set_blocking(infd,False);os.set_blocking(outfd,False)
@@ -92,7 +118,7 @@ def run(service,mode='normal',*,adapter=None,raster=False):
                     if op==DESTROY and a%2==0 and a//2 in session.windows:snapshot=service.host_snapshot(a//2)
                     response=session.dispatch(raw)
                     status=wire.PACKET.unpack(response)[4]
-                    if adapter is not None and status==0:
+                    if adapter is not None and status==0 and op not in (FRAME_BEGIN,FRAME_CHUNK):
                         adapter.after_request(session,op,a,b)
                     if adapter is None and op==SHOW and b==5 and wire.PACKET.unpack(response)[4]==0:
                         service.host_focus(a//2);service.host_key(a//2,65,True)
