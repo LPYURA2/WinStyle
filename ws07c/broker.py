@@ -1,0 +1,99 @@
+"""Restricted window API broker, fixed owned fixture. Host input is not a guest operation."""
+import os,selectors,signal,struct,subprocess,time
+from pathlib import Path
+from dataclasses import dataclass
+from ws06b import broker as wire
+from ws06d.broker import wide
+from wsbroker import ProtocolError
+from wswindows import WindowService,WindowError,WM_LBUTTONDOWN
+CHILD=Path(__file__).resolve().parents[1]/'build/ws07c/child'
+CREATE,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE=range(40,48)
+MSG=struct.Struct('<QIIQQIiiI')
+class Session:
+    def __init__(self,service):
+        self.service=service;self.sid=service.session()
+        self.windows={};self.dcs={};self.next=1
+        self.seq=0;self.done=False;self.closed=False
+    def close(self):
+        if not self.closed:
+            self.service.close_session(self.sid);self.windows.clear();self.dcs.clear();self.closed=True
+    def dispatch(self,raw):
+        if self.closed or self.done or self.seq>=wire.MAX_REQUESTS:raise ProtocolError('state')
+        if type(raw) is not bytes or len(raw)!=wire.PACKET.size:raise ProtocolError('size')
+        m,v,op,seq,a,b,data=wire.PACKET.unpack(raw)
+        if (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or not CREATE<=op<=DONE:raise ProtocolError('header')
+        title=None
+        if op==CREATE:title=wide(data)
+        elif op==PIXEL:
+            if b>0xffffff or any(data[8:]):raise ProtocolError('pixel framing')
+            x,y=struct.unpack_from('<II',data)
+        elif any(data) or (op not in (SHOW,RELEASEDC) and b) or (op==PEEK and a):raise ProtocolError('arguments')
+        if op==SHOW and b not in (0,5):raise ProtocolError('show command')
+        if op==DONE and (a!=42 or self.windows or self.dcs):raise ProtocolError('result or leaks')
+        self.seq=seq
+        try:
+            if op==CREATE:
+                h=self.service.create(self.sid,title,a,b);self.windows[h]=False;value=h*2
+            elif op==DONE:self.done=True;value=1
+            elif op==PEEK:
+                msg=self.service.next_message(self.sid)
+                if msg is None:return wire.packet(op,seq)
+                return wire.packet(op,seq,0,1,MSG.pack(msg.hwnd*2,msg.code,0,msg.wparam,msg.lparam,0,0,0,0))
+            elif op==PIXEL:
+                h=self.dcs.get(a)
+                if h is None:return wire.packet(op,seq,6)
+                w,ymax,_=self.service.host_snapshot(h)
+                if x>=w or y>=ymax:return wire.packet(op,seq,87)
+                rgb=((b&255)<<16)|(b&0xff00)|((b>>16)&255)
+                self.service.fill(self.sid,h,x,y,1,1,rgb);value=b
+            else:
+                h=a//2
+                if a%2 or h not in self.windows:return wire.packet(op,seq,6)
+                if op==SHOW:
+                    old=self.windows[h];self.service.show(self.sid,h,b==5);self.windows[h]=b==5;value=int(old)
+                elif op==GETDC:
+                    if len(self.dcs)>=256:return wire.packet(op,seq,8)
+                    value=self.next*2+1;self.next+=1;self.dcs[value]=h
+                elif op==RELEASEDC:
+                    if self.dcs.get(b)!=h:return wire.packet(op,seq,6)
+                    del self.dcs[b];value=1
+                elif op==DESTROY:
+                    self.service.destroy(self.sid,h);del self.windows[h]
+                    self.dcs={k:v for k,v in self.dcs.items() if v!=h};value=1
+            return wire.packet(op,seq,0,value)
+        except WindowError:return wire.packet(op,seq,87)
+@dataclass(frozen=True)
+class Result:
+    requests:int
+    remaining:tuple
+    snapshot:tuple
+def run(service,mode='normal'):
+    if mode not in ('normal','trap'):raise ValueError('fixed fixture mode')
+    session=Session(service);snapshot=None
+    try:
+        with subprocess.Popen([str(CHILD),mode],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,close_fds=True,start_new_session=True,bufsize=0,env={'LC_ALL':'C'}) as child:
+            deadline=time.monotonic()+wire.TIMEOUT
+            try:
+                infd=child.stdin.fileno();outfd=child.stdout.fileno()
+                os.set_blocking(infd,False);os.set_blocking(outfd,False)
+                while not session.done:
+                    raw=wire.read_packet(outfd,deadline)
+                    _,_,op,_,a,b,_=wire.PACKET.unpack(raw)
+                    if op==DESTROY and a%2==0 and a//2 in session.windows:snapshot=service.host_snapshot(a//2)
+                    response=session.dispatch(raw)
+                    if op==SHOW and b==5 and wire.PACKET.unpack(response)[4]==0:
+                        service.host_focus(a//2);service.host_key(a//2,65,True)
+                        service.host_mouse(a//2,1,2,WM_LBUTTONDOWN)
+                    wire.write_packet(infd,response,deadline)
+                child.stdin.close()
+                if child.wait(timeout=max(0,deadline-time.monotonic())):raise ProtocolError('child failed')
+                wire.io_ready(outfd,selectors.EVENT_READ,deadline)
+                if os.read(outfd,1):raise ProtocolError('extra output')
+            except subprocess.TimeoutExpired as exc:raise ProtocolError('deadline') from exc
+            finally:
+                if child.poll() is None:
+                    try:os.killpg(child.pid,signal.SIGKILL)
+                    except ProcessLookupError:pass
+                    child.wait()
+    finally:session.close()
+    return Result(session.seq,service.counts(),snapshot)

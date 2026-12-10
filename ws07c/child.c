@@ -1,0 +1,128 @@
+/* Fixed owned fixture. All file operations go to a separate broker. */
+#define _GNU_SOURCE
+#include <stdint.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/resource.h>
+#include <unistd.h>
+#include "fixture.h"
+#include "policy.h"
+
+#define MAGIC 0x33505357u
+#define VERSION 3u
+#define CAP 256u
+#define BAD ((void *)UINTPTR_MAX)
+enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE };
+struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
+_Static_assert(sizeof(struct packet)==288,"wire size");
+static unsigned char *root,*arena;
+static uint32_t seq;
+static int broken;
+static int transfer(long nr,int fd,void *buf,size_t n) {
+    unsigned char *p=buf;
+    while(n) {
+        long k=syscall(nr,fd,p,n);
+        if(k<0&&errno==EINTR) continue;
+        if(k<=0||(size_t)k>n) return -1;
+        p+=k;n-=(size_t)k;
+    }
+    return 0;
+}
+static uint32_t registry_rpc(struct packet *q,struct packet *r) {
+    if(broken||seq>=64) return 31;
+    q->magic=MAGIC;q->version=VERSION;q->seq=++seq;
+    memset(r,0,sizeof *r);
+    if(transfer(SYS_write,1,q,sizeof *q)||transfer(SYS_read,0,r,sizeof *r)||
+       r->magic!=MAGIC||r->version!=VERSION||r->op!=q->op||r->seq!=seq||r->a>65535) {
+        broken=1;return 31;
+    }
+    return (uint32_t)r->a;
+}
+static int range(const void *p,size_t n) {
+    uintptr_t x=(uintptr_t)p,b=(uintptr_t)arena;
+    return x>=b&&x-b<=4096&&n<=4096-(x-b);
+}
+
+
+static int copy_wide(unsigned char *dst,const uint16_t *s,size_t cap) {
+    uintptr_t x=(uintptr_t)s,b=(uintptr_t)root;
+    if(x<b||x-b>=sizeof fixture||x%2)return 0;
+    for(size_t i=0;i+2<=cap&&i+2<=sizeof fixture-(x-b);i+=2) {
+        uint16_t c;memcpy(&c,(const unsigned char *)s+i,2);
+        dst[i]=(unsigned char)c;dst[i+1]=(unsigned char)(c>>8);
+        if(!c)return i>0;
+    }
+    return 0;
+}
+static void * __attribute__((ms_abi,noinline)) create_window(uint32_t ex,const uint16_t *cls,const uint16_t *title,uint32_t style,int x,int y,int w,int h,void *parent,void *menu,void *instance,void *param) {
+    static const unsigned char expected[]={83,0,84,0,65,0,84,0,73,0,67,0,0,0};
+    unsigned char name[32]={0};
+    struct packet q={.op=CREATE,.a=(uint32_t)w,.b=(uint32_t)h},r;
+    if(ex||style||x||y||parent||menu||instance||param||w<=0||h<=0||
+       !copy_wide(name,cls,sizeof name)||memcmp(name,expected,sizeof expected)||
+       !copy_wide(q.data,title,CAP))return NULL;
+    return registry_rpc(&q,&r)?NULL:(void *)(uintptr_t)r.b;
+}
+static int __attribute__((ms_abi,noinline)) show_window(void *h,int cmd) {
+    struct packet q={.op=SHOW,.a=(uintptr_t)h,.b=(uint32_t)cmd},r;
+    if(cmd!=0&&cmd!=5)return 0;
+    return registry_rpc(&q,&r)?0:(int)r.b;
+}
+static void * __attribute__((ms_abi,noinline)) get_dc(void *h) {
+    struct packet q={.op=GETDC,.a=(uintptr_t)h},r;
+    return registry_rpc(&q,&r)?NULL:(void *)(uintptr_t)r.b;
+}
+static int __attribute__((ms_abi,noinline)) release_dc(void *h,void *dc) {
+    struct packet q={.op=RELEASEDC,.a=(uintptr_t)h,.b=(uintptr_t)dc},r;
+    return registry_rpc(&q,&r)?0:(int)r.b;
+}
+static uint32_t __attribute__((ms_abi,noinline)) set_pixel(void *dc,int x,int y,uint32_t color) {
+    struct packet q={.op=PIXEL,.a=(uintptr_t)dc,.b=color},r;
+    if(x<0||y<0||color>0xffffff)return UINT32_MAX;
+    uint32_t xy[2]={(uint32_t)x,(uint32_t)y};
+    memcpy(q.data,xy,sizeof xy);
+    return registry_rpc(&q,&r)?UINT32_MAX:(uint32_t)r.b;
+}
+struct msg {uint64_t hwnd;uint32_t message,pad;uint64_t wparam,lparam;uint32_t time;int32_t x,y;uint32_t reserved;};
+_Static_assert(sizeof(struct msg)==48,"MSG");
+static int __attribute__((ms_abi,noinline)) peek_message(struct msg *m,void *h,uint32_t min,uint32_t max,uint32_t remove) {
+    struct packet q={.op=PEEK},r;
+    if(h||min||max||remove!=1||!range(m,sizeof *m)||(uintptr_t)m%8)return 0;
+    if(registry_rpc(&q,&r)||r.b!=1)return 0;
+    memcpy(m,r.data,sizeof *m);return 1;
+}
+static int __attribute__((ms_abi,noinline)) destroy_window(void *h) {
+    struct packet q={.op=DESTROY,.a=(uintptr_t)h},r;
+    return registry_rpc(&q,&r)?0:(int)r.b;
+}
+static int limit(int k,rlim_t v) {struct rlimit r={v,v};return setrlimit(k,&r);}
+#define PATCH(name,fn) do { __typeof__(&(fn)) fp=&(fn); \
+    _Static_assert(sizeof fp==8,"x64 pointer"); \
+    _Static_assert(IAT_##name+8<=sizeof fixture,"IAT bound"); \
+    memcpy(root+IAT_##name,&fp,8); } while(0)
+typedef uint64_t (__attribute__((ms_abi)) *entry_fn)(uint64_t,void *);
+int main(int argc,char **argv) {
+    if(argc!=2)return 64;
+    unsigned mode;
+    if(!strcmp(argv[1],"normal"))mode=0;
+    else if(!strcmp(argv[1],"trap"))mode=1;
+    else return 64;
+    if(limit(RLIMIT_CORE,0)||limit(RLIMIT_CPU,3)||limit(RLIMIT_AS,128u*1024u*1024u)||sysconf(_SC_PAGESIZE)!=4096)return 70;
+    root=mmap(NULL,sizeof fixture,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    arena=mmap(NULL,4096,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    if(root==MAP_FAILED||arena==MAP_FAILED)return 70;
+    memcpy(root,fixture,sizeof fixture);
+    PATCH(CreateWindowExW,create_window);
+    PATCH(ShowWindow,show_window);
+    PATCH(GetDC,get_dc);
+    PATCH(ReleaseDC,release_dc);
+    PATCH(SetPixel,set_pixel);
+    PATCH(PeekMessageW,peek_message);
+    PATCH(DestroyWindow,destroy_window);
+    if(mprotect(root,sizeof fixture,PROT_READ)||mprotect(root+FIX_CODE,FIX_CODE_SIZE,PROT_READ|PROT_EXEC))return 70;
+    if(install_policy())return 75;
+    entry_fn entry=(entry_fn)(root+FIX_ENTRY);
+    uint64_t result=entry(mode,arena);
+    struct packet q={.op=DONE,.a=result},r;
+    _exit(!broken&&result==42&&!registry_rpc(&q,&r)&&r.b==1?0:73);
+}

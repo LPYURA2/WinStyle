@@ -1,0 +1,32 @@
+typedef unsigned long DWORD;
+typedef unsigned short W;
+typedef void *H;
+typedef unsigned long long U64;
+typedef struct {H hwnd;DWORD message;U64 wparam,lparam;DWORD time;long x,y;DWORD reserved;} MSG;
+__declspec(dllimport) H CreateWindowExW(DWORD,const W *,const W *,DWORD,int,int,int,int,H,H,H,void *);
+__declspec(dllimport) int ShowWindow(H,int);
+__declspec(dllimport) H GetDC(H);
+__declspec(dllimport) int ReleaseDC(H,H);
+__declspec(dllimport) DWORD SetPixel(H,int,int,DWORD);
+__declspec(dllimport) int PeekMessageW(MSG *,H,DWORD,DWORD,DWORD);
+__declspec(dllimport) int DestroyWindow(H);
+static const W cls[]={83,84,65,84,73,67,0};
+static const W title[]={87,105,110,83,116,121,108,101,0};
+unsigned long long entry(U64 mode,MSG *m) {
+    H h=CreateWindowExW(0,cls,title,0,0,0,8,6,0,0,0,0);
+    if(!h)return 1;
+    ShowWindow(h,5);
+    H dc=GetDC(h);
+    if(!dc||dc==h)return 2;
+    if(SetPixel(dc,2,3,0x563412)!=0x563412)return 3;
+    if(SetPixel(dc,0,0,0x0000ff)!=0x0000ff)return 4;
+    if(mode==1)__builtin_trap();
+    if(SetPixel(dc,8,0,0)!=0xffffffffUL||SetPixel(h,0,0,0)!=0xffffffffUL)return 5;
+    if(!ReleaseDC(h,dc)||ReleaseDC(h,dc)||SetPixel(dc,0,0,0)!=0xffffffffUL)return 6;
+    if(!PeekMessageW(m,0,0,0,1)||m->hwnd!=h||m->message!=7)return 7;
+    if(!PeekMessageW(m,0,0,0,1)||m->message!=256||m->wparam!=65)return 8;
+    if(!PeekMessageW(m,0,0,0,1)||m->message!=513||m->lparam!=(1|(2ULL<<16)))return 9;
+    if(PeekMessageW(m,0,0,0,1))return 10;
+    if(!DestroyWindow(h)||DestroyWindow(h)||GetDC(h))return 11;
+    return 42;
+}
