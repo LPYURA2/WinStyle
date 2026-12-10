@@ -34,6 +34,7 @@ sh ws04c/build.sh
 sh ws04d/build.sh
 sh ws05a/build.sh
 sh ws05b/build.sh
+sh ws05c/build.sh
 python3 -m unittest discover -s tests -v
 python3 tests/fuzz.py
 python3 tests/fuzz_exports.py
