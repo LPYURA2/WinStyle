@@ -54,3 +54,5 @@
 - WS-07B: 83c51011a4f44ff756ad6224087d630a0111921a, CI 48532417862 SUCCESS 335/335, 120553 fuzz; headless window service. WS-07A архивирован. Далее WS-07C.
 
 - WS-07C: 7134fc9c4287baa11f8f5e5620147d2689159415, CI 48557096899 SUCCESS 342/342, 120553 fuzz; restricted USER32/GDI32. WS-07B архивирован. Далее WS-07D.
+
+- WS-07D: 4ce7ff9dcf4d4c743bbc2e24fb7afcaf6ba9214a, CI 48558380110 SUCCESS 347/347, 120553 fuzz; actual X11 presentation. WS-07C архивирован. Далее WS-07E.

@@ -1,3 +1,6 @@
 # WS-07D — окно тестового хоста
 ws07d.host.Presenter: trusted Tk/X11 adapter for WindowService, BGRA8 → RGB PPM → Tk PhotoImage, scaled mapped canvas, visibility/cleanup, focus and limited keys/mouse routing. WS-07C broker optionally invokes adapter, no guest access to display; old headless path preserved. Test host generates Tk events, not physical user interaction. XGetImage/XGetPixel test checks server-side mapped pixels, including output from owned PE. CI uses Xvfb 24-bit screen, python3-tk and X11 packages; five new tests (expected 347), CI pending, not locally tested. Without DISPLAY, four display tests skip outside required CI. Xvfb is only test infrastructure, not an emulator or required future StyleOS component.
 Limitations: no native StyleOS adapter; Linux presenter is experimental, no production event loop or real interactive application session, limited key mapping, fixed title/scale, no host resize, no focus-loss handling, no WndProc, no GPU/audio. No full sandbox or third-party EXE. Next message dispatch/window classes, batched rendering, and unified runtime. StyleOS/ядро не менять.
+
+## Приёмка
+CI 48558380110 SUCCESS для 4ce7ff9dcf4d4c743bbc2e24fb7afcaf6ba9214a. 347/347, все пять новых тестов; 120553 fuzz, 0 неожиданных исключений. Ограничения остаются.
