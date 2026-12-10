@@ -1,5 +1,3 @@
-# WinStyle
-Независимая штатная среда Windows-приложений рядом с .tea. Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости». Пока лабораторный прототип.
-[PROJECT](docs/PROJECT.md) · [AGENTS](AGENTS.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md) · [Интеграция](docs/INTEGRATION.md) · [Файловая архитектура](docs/FILESYSTEM.md).
-WS-05E 723f88e6616037baaba883afa68426b49469516f, CI 48510257174 SUCCESS, 275/275, 100553 прежних fuzz. Ограниченный CreateThread/wait/exit/close на двух precreated workers. [Отчёт](docs/WS05E.md).
-Linux x86-64: sh run.sh; sh run_sanitizers.sh. Не полноценный sandbox. Не запускать произвольные EXE. Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Перед обновлением main архивировать прежнюю вершину. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Сначала самостоятельная версия.
+# WinStyle — WS-06A
+[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [FILESYSTEM](docs/FILESYSTEM.md) · [FIRST_RELEASE](docs/FIRST_RELEASE.md).
+WS-05E accepted 275/275, 100553 fuzz. WS-06A: autonomous real-file broker, granted roots on shared host filesystem, session handles, read/write/seek/sync/mkdir, explicit permissions, path rejection and no symlink traversal. 15 new tests (expected 290), 10000 new path fuzz cases; CI pending, not locally tested. No separate filesystem, no real StyleFS integration, no arbitrary EXE. Only LPYURA2/WinStyle. [Report](docs/WS06A.md).

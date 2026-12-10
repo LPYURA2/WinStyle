@@ -44,3 +44,4 @@ python3 tests/fuzz_models.py
 python3 tests/fuzz_bind.py
 python3 tests/fuzz_resources.py
 python3 tests/fuzz_memory_ipc.py
+python3 tests/fuzz_file_paths.py
