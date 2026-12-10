@@ -12,7 +12,7 @@
 #define VERSION 3u
 #define CAP 256u
 #define BAD ((void *)UINTPTR_MAX)
-enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE };
+enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT };
 struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
 _Static_assert(sizeof(struct packet)==288,"wire size");
 static unsigned char *root,*arena;
@@ -86,8 +86,8 @@ static uint32_t __attribute__((ms_abi,noinline)) set_pixel(void *dc,int x,int y,
 struct msg {uint64_t hwnd;uint32_t message,pad;uint64_t wparam,lparam;uint32_t time;int32_t x,y;uint32_t reserved;};
 _Static_assert(sizeof(struct msg)==48,"MSG");
 static int __attribute__((ms_abi,noinline)) peek_message(struct msg *m,void *h,uint32_t min,uint32_t max,uint32_t remove) {
-    struct packet q={.op=PEEK},r;
-    if(h||min||max||remove!=1||!range(m,sizeof *m)||(uintptr_t)m%8)return 0;
+    struct packet q={.op=PEEK,.b=remove==0},r;
+    if(h||min||max||remove>1||!range(m,sizeof *m)||(uintptr_t)m%8)return 0;
     if(registry_rpc(&q,&r)||r.b!=1)return 0;
     memcpy(m,r.data,sizeof *m);return 1;
 }
@@ -95,6 +95,21 @@ static int __attribute__((ms_abi,noinline)) destroy_window(void *h) {
     struct packet q={.op=DESTROY,.a=(uintptr_t)h},r;
     return registry_rpc(&q,&r)?0:(int)r.b;
 }
+#ifdef WS_RASTER
+struct bitmap_info {uint32_t size;int32_t width,height;uint16_t planes,bits;uint32_t compression,image_size;int32_t xppm,yppm;uint32_t used,important;};
+_Static_assert(sizeof(struct bitmap_info)==40,"BITMAPINFOHEADER");
+static int __attribute__((ms_abi,noinline)) set_dib(void *dc,int x,int y,uint32_t width,uint32_t height,int sx,int sy,uint32_t start,uint32_t lines,const void *bits,const struct bitmap_info *info,uint32_t usage) {
+    if(!range(info,sizeof *info)||(uintptr_t)info%4||sx||sy||start||usage||lines!=height||
+       !width||!height||width>60||height>60||width*height>60||
+       info->size!=40||info->width!=(int32_t)width||info->height!=-(int32_t)height||
+       info->planes!=1||info->bits!=32||info->compression||info->used||info->important||
+       (info->image_size&&info->image_size!=width*height*4)||!range(bits,width*height*4))return 0;
+    struct packet q={.op=BLIT,.a=(uintptr_t)dc},r;
+    uint32_t header[4]={(uint32_t)x,(uint32_t)y,width,height};
+    memcpy(q.data,header,16);memcpy(q.data+16,bits,width*height*4);
+    return registry_rpc(&q,&r)?0:(int)r.b;
+}
+#endif
 static int limit(int k,rlim_t v) {struct rlimit r={v,v};return setrlimit(k,&r);}
 #define PATCH(name,fn) do { __typeof__(&(fn)) fp=&(fn); \
     _Static_assert(sizeof fp==8,"x64 pointer"); \
@@ -117,6 +132,9 @@ int main(int argc,char **argv) {
     PATCH(GetDC,get_dc);
     PATCH(ReleaseDC,release_dc);
     PATCH(SetPixel,set_pixel);
+#ifdef WS_RASTER
+    PATCH(SetDIBitsToDevice,set_dib);
+#endif
     PATCH(PeekMessageW,peek_message);
     PATCH(DestroyWindow,destroy_window);
     if(mprotect(root,sizeof fixture,PROT_READ)||mprotect(root+FIX_CODE,FIX_CODE_SIZE,PROT_READ|PROT_EXEC))return 70;

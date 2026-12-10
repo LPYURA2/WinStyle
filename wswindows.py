@@ -101,6 +101,24 @@ class WindowService:
             for yy in range(top,bottom):
                 off=(yy*w.width+left)*4
                 w.pixels[off:off+len(row)]=row
+    def size(self,s,h):
+        with self._lock:
+            w=self._window(s,h);return w.width,w.height
+    def blit(self,s,h,x,y,width,height,data):
+        """Top-down BGRX8 block, clipped and copied with opaque alpha."""
+        with self._lock:
+            w=self._window(s,h)
+            n=dimensions(width,height)
+            check(integer(x,-0x7fffffff,0x7fffffff) and integer(y,-0x7fffffff,0x7fffffff),'origin')
+            check(type(data) is bytes and len(data)==n,'bitmap length')
+            left=max(0,x);top=max(0,y);right=min(w.width,x+width);bottom=min(w.height,y+height)
+            if left>=right or top>=bottom:return
+            for yy in range(top,bottom):
+                start=((yy-y)*width+left-x)*4
+                row=bytearray(data[start:start+(right-left)*4])
+                row[3::4]=b'\xff'*(right-left)
+                off=(yy*w.width+left)*4
+                w.pixels[off:off+len(row)]=row
     def resize(self,s,h,width,height):
         with self._lock:
             w=self._window(s,h);n=dimensions(width,height);old=len(w.pixels)
@@ -114,10 +132,12 @@ class WindowService:
             w.pixels=pixels;w.width=width;w.height=height;self._bytes+=n-old
             self._enqueue(s,Message(h,WM_SIZE,0,width|(height<<16)))
             self.invalidate(s,h)
-    def next_message(self,s):
+    def next_message(self,s,*,remove=True):
         with self._lock:
             q=self._session(s).queue
             if not q:return None
+            check(type(remove) is bool,'remove flag')
+            if not remove:return q[0]
             m=q.popleft()
             if m.code==WM_PAINT:self._window(s,m.hwnd).dirty=False
             return m

@@ -7,7 +7,7 @@ from ws06d.broker import wide
 from wsbroker import ProtocolError
 from wswindows import WindowService,WindowError,WM_LBUTTONDOWN
 CHILD=Path(__file__).resolve().parents[1]/'build/ws07c/child'
-CREATE,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE=range(40,48)
+CREATE,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT=range(40,49)
 MSG=struct.Struct('<QIIQQIiiI')
 class Session:
     def __init__(self,service):
@@ -21,13 +21,17 @@ class Session:
         if self.closed or self.done or self.seq>=wire.MAX_REQUESTS:raise ProtocolError('state')
         if type(raw) is not bytes or len(raw)!=wire.PACKET.size:raise ProtocolError('size')
         m,v,op,seq,a,b,data=wire.PACKET.unpack(raw)
-        if (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or not CREATE<=op<=DONE:raise ProtocolError('header')
+        if (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or not CREATE<=op<=BLIT:raise ProtocolError('header')
         title=None
         if op==CREATE:title=wide(data)
         elif op==PIXEL:
             if b>0xffffff or any(data[8:]):raise ProtocolError('pixel framing')
             x,y=struct.unpack_from('<II',data)
-        elif any(data) or (op not in (SHOW,RELEASEDC) and b) or (op==PEEK and a):raise ProtocolError('arguments')
+        elif op==BLIT:
+            x,y,width,height=struct.unpack_from('<iiII',data)
+            if b or not 1<=width<=60 or not 1<=height<=60 or width*height>60 or any(data[16+width*height*4:]):raise ProtocolError('bitmap framing')
+        elif any(data) or (op not in (SHOW,RELEASEDC,PEEK) and b) or (op==PEEK and a):raise ProtocolError('arguments')
+        if op==PEEK and b not in (0,1):raise ProtocolError('peek command')
         if op==SHOW and b not in (0,5):raise ProtocolError('show command')
         if op==DONE and (a!=42 or self.windows or self.dcs):raise ProtocolError('result or leaks')
         self.seq=seq
@@ -36,13 +40,17 @@ class Session:
                 h=self.service.create(self.sid,title,a,b);self.windows[h]=False;value=h*2
             elif op==DONE:self.done=True;value=1
             elif op==PEEK:
-                msg=self.service.next_message(self.sid)
+                msg=self.service.next_message(self.sid,remove=b==0)
                 if msg is None:return wire.packet(op,seq)
                 return wire.packet(op,seq,0,1,MSG.pack(msg.hwnd*2,msg.code,0,msg.wparam,msg.lparam,0,0,0,0))
+            elif op==BLIT:
+                h=self.dcs.get(a)
+                if h is None:return wire.packet(op,seq,6)
+                self.service.blit(self.sid,h,x,y,width,height,data[16:16+width*height*4]);value=height
             elif op==PIXEL:
                 h=self.dcs.get(a)
                 if h is None:return wire.packet(op,seq,6)
-                w,ymax,_=self.service.host_snapshot(h)
+                w,ymax=self.service.size(self.sid,h)
                 if x>=w or y>=ymax:return wire.packet(op,seq,87)
                 rgb=((b&255)<<16)|(b&0xff00)|((b>>16)&255)
                 self.service.fill(self.sid,h,x,y,1,1,rgb);value=b
@@ -67,11 +75,13 @@ class Result:
     requests:int
     remaining:tuple
     snapshot:tuple
-def run(service,mode='normal',*,adapter=None):
+def run(service,mode='normal',*,adapter=None,raster=False):
     if mode not in ('normal','trap'):raise ValueError('fixed fixture mode')
+    if type(raster) is not bool:raise ValueError('profile')
+    child_path=CHILD.parent.parent/'ws07e'/'child' if raster else CHILD
     session=Session(service);snapshot=None
     try:
-        with subprocess.Popen([str(CHILD),mode],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,close_fds=True,start_new_session=True,bufsize=0,env={'LC_ALL':'C'}) as child:
+        with subprocess.Popen([str(child_path),mode],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,close_fds=True,start_new_session=True,bufsize=0,env={'LC_ALL':'C'}) as child:
             deadline=time.monotonic()+wire.TIMEOUT
             try:
                 infd=child.stdin.fileno();outfd=child.stdout.fileno()

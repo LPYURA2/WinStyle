@@ -1,5 +1,3 @@
-# WinStyle
-Независимая штатная среда Windows-приложений рядом с .tea. Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости». Пока лабораторный прототип.
-[PROJECT](docs/PROJECT.md) · [AGENTS](AGENTS.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md) · [Файловая архитектура](docs/FILESYSTEM.md) · [GUI](docs/GUI.md) · [Интеграция](docs/INTEGRATION.md).
-WS-07D 4ce7ff9dcf4d4c743bbc2e24fb7afcaf6ba9214a, CI 48558380110 SUCCESS, 347/347, 120553 fuzz. Реальное окно X11 под Xvfb, readback pixels и scripted input. [Отчёт](docs/WS07D.md).
-Linux x86-64: WS_REQUIRE_X11=1 xvfb-run -a -s '-screen 0 1280x1024x24' sh run.sh; sh run_sanitizers.sh. Dependencies in CI. Не полноценный sandbox. Не запускать произвольные EXE. Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Перед обновлением main архивировать прежнюю вершину. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Сначала самостоятельная версия.
+# WinStyle — WS-07E
+[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [GUI](docs/GUI.md) · [FIRST_RELEASE](docs/FIRST_RELEASE.md).
+WS-07D accepted 347/347, 120553 fuzz. WS-07E: restricted SetDIBitsToDevice, top-down BGRX block copy, clipped drawing, PM_NOREMOVE and X11 readback. 7 new tests (expected 354), CI pending, not locally tested. No general GUI/runtime, arbitrary EXE or StyleOS integration. Only LPYURA2/WinStyle. [Report](docs/WS07E.md).
