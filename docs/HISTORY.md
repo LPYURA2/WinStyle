@@ -58,3 +58,5 @@
 - WS-07D: 4ce7ff9dcf4d4c743bbc2e24fb7afcaf6ba9214a, CI 48558380110 SUCCESS 347/347, 120553 fuzz; actual X11 presentation. WS-07C архивирован. Далее WS-07E.
 
 - WS-07E: 90f10af2e197b0a8768cf00d26ab731616dca41b, CI 48559658899 SUCCESS 354/354, 120553 fuzz; raster blocks, PM_NOREMOVE. WS-07D архивирован. Далее WS-07F. Linux x86-64 как испытательная платформа.
+
+- WS-07F: 4330676d38e57ac5c51d3f620b4d7df6ffb4d082, CI 48561507557 SUCCESS 360/360, 120553 fuzz; staged full frame. WS-07E архивирован. Далее WS-07G.

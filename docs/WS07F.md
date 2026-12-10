@@ -1,3 +1,6 @@
 # WS-07F — staged frame transport
 Собственный PE использует SetDIBitsToDevice для полного 320x200 BGRX кадра (256000 bytes). В экспериментальном профиле FRAME_BEGIN/CHUNK/COMMIT, 256-byte sequential chunks, проверка принадлежности DC и offset, staging buffer; только завершённый кадр передаётся WindowService.blit и presenter. Незавершённый кадр не публикуется; session cleanup освобождает staging. Прежние профили и лимиты сохранены. 6 новых тестов (expected 360): pixel comparison, partial/invalid framing, disabled mode, crash cleanup, X11 readback. CI pending, локально не запускалось.
 Это не высокопроизводительный видеотранспорт: 1000 round trips на полный кадр, 2048 requests, 262144-byte arena, 320x200 max; лабораторные границы. Не доказательство FPS, игры, GPU, звука, general loader или полной изоляции. Следующий шаг — reusable window classes/WndProc, shared-memory or larger frame transport, multimedia and common runtime. TEST_PLATFORM.md: Linux x86-64 автономный полигон, финальная StyleOS приёмка отдельно. StyleOS/ядро не менять.
+
+## Приёмка
+CI 48561507557 SUCCESS для 4330676d38e57ac5c51d3f620b4d7df6ffb4d082. 360/360, все шесть новых тестов; 120553 fuzz, 0 неожиданных исключений. Ограничения остаются.
