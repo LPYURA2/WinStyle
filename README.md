@@ -1,5 +1,3 @@
-# WinStyle
-Независимая штатная среда Windows-приложений рядом с .tea. Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости». Пока лабораторный прототип.
-[PROJECT](docs/PROJECT.md) · [AGENTS](AGENTS.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md) · [Файловая архитектура](docs/FILESYSTEM.md) · [GUI](docs/GUI.md) · [Интеграция](docs/INTEGRATION.md) · [Испытательная платформа](docs/TEST_PLATFORM.md).
-WS-07G bd99f1b1645323f31a451608fa0cbe5b500c493e, CI 48562840734 SUCCESS, 365/365, 120553 fuzz. Shared-memory raster, two consecutive frames and X11 readback. [Отчёт](docs/WS07G.md).
-Linux x86-64: WS_REQUIRE_X11=1 xvfb-run -a -s '-screen 0 1280x1024x24' sh run.sh; sh run_sanitizers.sh. Dependencies in CI. Не полноценный sandbox. Не запускать произвольные EXE. Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Перед обновлением main архивировать прежнюю вершину. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Сначала самостоятельная версия.
+# WinStyle — WS-07H
+[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [TEST_PLATFORM](docs/TEST_PLATFORM.md) · [GUI](docs/GUI.md) · [FIRST_RELEASE](docs/FIRST_RELEASE.md).
+WS-07G accepted 365/365, 120553 fuzz. WS-07H: restricted RegisterClassW/UnregisterClassW, owned WndProc, DispatchMessageW, DefWindowProcW, PostQuitMessage, WM_QUIT. 5 new tests (expected 370), CI pending, not locally tested. No full Win32 GUI, arbitrary EXE or StyleOS integration. Only LPYURA2/WinStyle. [Report](docs/WS07H.md).

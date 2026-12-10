@@ -112,7 +112,9 @@ class Result:
     requests:int
     remaining:tuple
     snapshot:tuple
-def run(service,mode='normal',*,adapter=None,raster=False,frame=False,shared=False):
+def run(service,mode='normal',*,adapter=None,raster=False,frame=False,shared=False,classes=False):
+    if type(classes) is not bool or (classes and (shared or raster or frame)):raise ValueError('profile')
+    if classes:return _run(service,mode,adapter=adapter,classes=True)
     if type(shared) is not bool or (shared and (raster or frame)):raise ValueError('profile')
     if not shared:return _run(service,mode,adapter=adapter,raster=raster,frame=frame)
     import fcntl,mmap
@@ -124,10 +126,11 @@ def run(service,mode='normal',*,adapter=None,raster=False,frame=False,shared=Fal
             return _run(service,mode,adapter=adapter,shared_area=area,shared_fd=fd)
     finally:os.close(fd)
 
-def _run(service,mode='normal',*,adapter=None,raster=False,frame=False,shared_area=None,shared_fd=None):
+def _run(service,mode='normal',*,adapter=None,raster=False,frame=False,shared_area=None,shared_fd=None,classes=False):
     if mode not in ('normal','trap'):raise ValueError('fixed fixture mode')
     if type(raster) is not bool or type(frame) is not bool or (frame and raster):raise ValueError('profile')
     child_path=CHILD.parent.parent/'ws07f'/'child' if frame else (CHILD.parent.parent/'ws07e'/'child' if raster else CHILD)
+    if classes:child_path=CHILD.parent.parent/'ws07h'/'child'
     if shared_area is not None:child_path=CHILD.parent.parent/'ws07g'/'child'
     args=[str(child_path),mode]+([str(shared_fd)] if shared_fd is not None else [])
     session=Session(service,frame=frame,shared=shared_area);snapshot=None

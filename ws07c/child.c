@@ -68,14 +68,53 @@ static int copy_wide(unsigned char *dst,const uint16_t *s,size_t cap) {
     }
     return 0;
 }
+#ifdef WS_CLASSES
+typedef int64_t (__attribute__((ms_abi)) *wndproc)(void *,uint32_t,uint64_t,int64_t);
+struct wndclass {uint32_t style,pad;wndproc proc;int32_t cls_extra,wnd_extra;void *instance,*icon,*cursor,*brush,*menu;const uint16_t *name;};
+_Static_assert(sizeof(struct wndclass)==72,"WNDCLASSW");
+static unsigned char registered_name[32];
+static wndproc registered_proc;
+static void *class_hwnd;
+static int quit_pending;
+static int32_t quit_code;
+static uint16_t __attribute__((ms_abi,noinline)) register_class(const struct wndclass *wc) {
+    unsigned char name[32]={0};
+    if(registered_proc||!range(wc,sizeof *wc)||(uintptr_t)wc%8||
+       wc->style||wc->cls_extra||wc->wnd_extra||wc->instance||wc->icon||wc->cursor||wc->brush||wc->menu||
+       (uintptr_t)wc->proc!=(uintptr_t)(root+FIX_CALLBACK)||!copy_wide(name,wc->name,sizeof name))return 0;
+    memcpy(registered_name,name,sizeof name);registered_proc=wc->proc;return 1;
+}
+static int __attribute__((ms_abi,noinline)) unregister_class(const uint16_t *name,void *instance) {
+    unsigned char local[32]={0};
+    if(instance||class_hwnd||!registered_proc||!copy_wide(local,name,sizeof local)||memcmp(local,registered_name,sizeof local))return 0;
+    registered_proc=NULL;memset(registered_name,0,sizeof registered_name);return 1;
+}
+static void __attribute__((ms_abi,noinline)) post_quit(int code) {quit_pending=1;quit_code=code;}
+#endif
 static void * __attribute__((ms_abi,noinline)) create_window(uint32_t ex,const uint16_t *cls,const uint16_t *title,uint32_t style,int x,int y,int w,int h,void *parent,void *menu,void *instance,void *param) {
+#ifdef WS_CLASSES
+    if(!registered_proc||class_hwnd)return NULL;
+    const unsigned char *expected=registered_name;
+#else
     static const unsigned char expected[]={83,0,84,0,65,0,84,0,73,0,67,0,0,0};
+#endif
     unsigned char name[32]={0};
     struct packet q={.op=CREATE,.a=(uint32_t)w,.b=(uint32_t)h},r;
     if(ex||style||x||y||parent||menu||instance||param||w<=0||h<=0||
-       !copy_wide(name,cls,sizeof name)||memcmp(name,expected,sizeof expected)||
+       !copy_wide(name,cls,sizeof name)||
+#ifdef WS_CLASSES
+       memcmp(name,expected,sizeof name)||
+#else
+       memcmp(name,expected,sizeof expected)||
+#endif
        !copy_wide(q.data,title,CAP))return NULL;
-    return registry_rpc(&q,&r)?NULL:(void *)(uintptr_t)r.b;
+    if(registry_rpc(&q,&r)||!r.b)return NULL;
+    void *handle=(void *)(uintptr_t)r.b;
+#ifdef WS_CLASSES
+    class_hwnd=handle;
+    (void)registered_proc(handle,1,0,0);
+#endif
+    return handle;
 }
 static int __attribute__((ms_abi,noinline)) show_window(void *h,int cmd) {
     struct packet q={.op=SHOW,.a=(uintptr_t)h,.b=(uint32_t)cmd},r;
@@ -99,16 +138,55 @@ static uint32_t __attribute__((ms_abi,noinline)) set_pixel(void *dc,int x,int y,
 }
 struct msg {uint64_t hwnd;uint32_t message,pad;uint64_t wparam,lparam;uint32_t time;int32_t x,y;uint32_t reserved;};
 _Static_assert(sizeof(struct msg)==48,"MSG");
+#ifdef WS_CLASSES
+static struct msg last_message;
+static int dispatchable;
+#endif
 static int __attribute__((ms_abi,noinline)) peek_message(struct msg *m,void *h,uint32_t min,uint32_t max,uint32_t remove) {
     struct packet q={.op=PEEK,.b=remove==0},r;
     if(h||min||max||remove>1||!range(m,sizeof *m)||(uintptr_t)m%8)return 0;
-    if(registry_rpc(&q,&r)||r.b!=1)return 0;
-    memcpy(m,r.data,sizeof *m);return 1;
+    if(registry_rpc(&q,&r))return 0;
+    if(r.b!=1) {
+#ifdef WS_CLASSES
+        if(quit_pending) {
+            memset(m,0,sizeof *m);m->message=18;m->wparam=(uint64_t)(uint32_t)quit_code;
+            if(remove){quit_pending=0;dispatchable=0;}
+            return 1;
+        }
+#endif
+        return 0;
+    }
+    memcpy(m,r.data,sizeof *m);
+#ifdef WS_CLASSES
+    if(remove){last_message=*m;dispatchable=1;}
+#endif
+    return 1;
 }
 static int __attribute__((ms_abi,noinline)) destroy_window(void *h) {
     struct packet q={.op=DESTROY,.a=(uintptr_t)h},r;
-    return registry_rpc(&q,&r)?0:(int)r.b;
+    if(registry_rpc(&q,&r)||r.b!=1)return 0;
+#ifdef WS_CLASSES
+    if(h==class_hwnd){
+        class_hwnd=NULL;dispatchable=0;
+        if(registered_proc)(void)registered_proc(h,2,0,0);
+    }
+#endif
+    return 1;
 }
+#ifdef WS_CLASSES
+static int64_t __attribute__((ms_abi,noinline)) dispatch_message(const struct msg *m) {
+    if(!range(m,sizeof *m)||(uintptr_t)m%8||!dispatchable||
+       memcmp(m,&last_message,sizeof *m)||!registered_proc||
+       !class_hwnd||m->hwnd!=(uintptr_t)class_hwnd)return 0;
+    struct msg copy=*m;dispatchable=0;
+    return registered_proc((void *)(uintptr_t)copy.hwnd,copy.message,copy.wparam,(int64_t)copy.lparam);
+}
+static int64_t __attribute__((ms_abi,noinline)) def_window_proc(void *h,uint32_t code,uint64_t wp,int64_t lp) {
+    (void)wp;(void)lp;
+    if(code==16&&h==class_hwnd&&h)(void)destroy_window(h);
+    return 0;
+}
+#endif
 #ifdef WS_RASTER
 struct bitmap_info {uint32_t size;int32_t width,height;uint16_t planes,bits;uint32_t compression,image_size;int32_t xppm,yppm;uint32_t used,important;};
 _Static_assert(sizeof(struct bitmap_info)==40,"BITMAPINFOHEADER");
@@ -194,6 +272,13 @@ int main(int argc,char **argv) {
 #endif
     PATCH(PeekMessageW,peek_message);
     PATCH(DestroyWindow,destroy_window);
+#ifdef WS_CLASSES
+    PATCH(RegisterClassW,register_class);
+    PATCH(UnregisterClassW,unregister_class);
+    PATCH(DispatchMessageW,dispatch_message);
+    PATCH(DefWindowProcW,def_window_proc);
+    PATCH(PostQuitMessage,post_quit);
+#endif
     if(mprotect(root,sizeof fixture,PROT_READ)||mprotect(root+FIX_CODE,FIX_CODE_SIZE,PROT_READ|PROT_EXEC))return 70;
     if(install_policy())return 75;
     entry_fn entry=(entry_fn)(root+FIX_ENTRY);
