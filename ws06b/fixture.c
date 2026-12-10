@@ -5,6 +5,7 @@ typedef void *HANDLE;
 #define R 0x80000000UL
 #define W 0x40000000UL
 __declspec(dllimport) HANDLE CreateFileA(const char *,DWORD,DWORD,void *,DWORD,DWORD,HANDLE);
+__declspec(dllimport) HANDLE CreateFileW(const unsigned short *,DWORD,DWORD,void *,DWORD,DWORD,HANDLE);
 __declspec(dllimport) int ReadFile(HANDLE,void *,DWORD,DWORD *,void *);
 __declspec(dllimport) int WriteFile(HANDLE,const void *,DWORD,DWORD *,void *);
 __declspec(dllimport) int CloseHandle(HANDLE);
@@ -38,5 +39,10 @@ unsigned long long entry(unsigned long long mode,struct buffers *b) {
     if(CreateFileA("C:\\Documents\\..\\private",R,0,0,3,128,0)!=BAD) return 12;
     h=CreateFileA("D:\\Projects\\track.flp",W,0,0,1,128,0);
     if(h==BAD||!WriteFile(h,b->data,11,&b->count,0)||!CloseHandle(h)) return 13;
+    static const unsigned short wide[]={67,58,92,68,111,99,117,109,101,110,116,115,92,1052,1091,1079,1099,1082,1072,32,55356,57269,46,116,120,116,0};
+    static const unsigned short bad[]={67,58,92,0xd800,0};
+    h=CreateFileW(wide,W,0,0,1,128,0);
+    if(h==BAD||!WriteFile(h,b->data,11,&b->count,0)||!CloseHandle(h)) return 14;
+    if(CreateFileW(bad,W,0,0,1,128,0)!=BAD) return 15;
     return 42;
 }

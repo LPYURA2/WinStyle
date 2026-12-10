@@ -16,7 +16,7 @@ MAGIC=0x33505357
 VERSION=3
 CAP=256
 PACKET=struct.Struct('<IIIIQQ256s')
-OPEN,READ_FILE,WRITE_FILE,CLOSE_FILE,SYNC_FILE,SEEK_FILE,DONE=range(1,8)
+OPEN,READ_FILE,WRITE_FILE,CLOSE_FILE,SYNC_FILE,SEEK_FILE,DONE,OPEN_W=range(1,9)
 MAX_REQUESTS=64
 TIMEOUT=4.0
 def packet(op,seq,a=0,b=0,data=b''):
@@ -56,13 +56,19 @@ class Session:
         if self.closed or self.done or self.seq>=MAX_REQUESTS:raise ProtocolError('session state')
         if type(raw) is not bytes or len(raw)!=PACKET.size:raise ProtocolError('packet size')
         m,v,op,seq,a,b,data=PACKET.unpack(raw)
-        if (m,v,seq)!=(MAGIC,VERSION,self.seq+1) or op not in range(1,8):raise ProtocolError('header')
+        if (m,v,seq)!=(MAGIC,VERSION,self.seq+1) or op not in range(1,9):raise ProtocolError('header')
         path=None
-        if op==OPEN:
+        if op in (OPEN,OPEN_W):
             if a not in (READ,WRITE,READ|WRITE) or b not in (0,1):raise ProtocolError('open flags')
-            name,sep,tail=data.partition(b'\0')
-            if not name or not sep or any(tail):raise ProtocolError('path framing')
-            try:path=name.decode('ascii')
+            if op==OPEN:
+                name,sep,tail=data.partition(b'\0')
+                if not name or not sep or any(tail):raise ProtocolError('path framing')
+                encoding='ascii'
+            else:
+                end=next((i for i in range(0,CAP,2) if data[i:i+2]==b'\0\0'),-1)
+                if end<=0 or any(data[end+2:]):raise ProtocolError('wide path framing')
+                name=data[:end];encoding='utf-16-le'
+            try:path=name.decode(encoding)
             except UnicodeDecodeError as exc:raise ProtocolError('path encoding') from exc
         elif op==WRITE_FILE:
             if b>CAP or any(data[b:]):raise ProtocolError('write framing')
@@ -71,7 +77,7 @@ class Session:
         if op==DONE and (a!=42 or self.handles):raise ProtocolError('fixture result or leaked handle')
         self.seq=seq
         try:
-            if op==OPEN:
+            if op in (OPEN,OPEN_W):
                 value=self.table.open(self.sid,path,a,create=bool(b))
                 self.handles.add(value)
             elif op==DONE:

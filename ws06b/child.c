@@ -12,7 +12,7 @@
 #define VERSION 3u
 #define CAP 256u
 #define BAD ((void *)UINTPTR_MAX)
-enum { OPEN=1,READ_FILE,WRITE_FILE,CLOSE_FILE,SYNC_FILE,SEEK_FILE,DONE };
+enum { OPEN=1,READ_FILE,WRITE_FILE,CLOSE_FILE,SYNC_FILE,SEEK_FILE,DONE,OPEN_W };
 struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
 _Static_assert(sizeof(struct packet)==288,"wire size");
 static unsigned char *root,*arena;
@@ -59,6 +59,34 @@ static void * __attribute__((ms_abi,noinline)) create_file(const char *path,uint
     struct packet q={.op=OPEN},r;
     if(!access||(access&~0xc0000000u)||share||sa||template||flags!=128||
        (disposition!=1&&disposition!=3)||!path_copy(q.data,path)) {last_error=87;return BAD;}
+    q.a=((access&0x80000000u)?1u:0u)|((access&0x40000000u)?2u:0u);
+    q.b=disposition==1;
+    if(!rpc(&q,&r)||!r.b||r.b==UINT64_MAX) return BAD;
+    return (void *)(uintptr_t)r.b;
+}
+static int path_copy_w(unsigned char *dst,const uint16_t *s) {
+    uintptr_t x=(uintptr_t)s,b=(uintptr_t)root;
+    if(x<b||x-b>=sizeof fixture||x%2) return 0;
+    for(size_t i=0;i+2<=CAP&&i+2<=sizeof fixture-(x-b);i+=2) {
+        uint16_t c;
+        memcpy(&c,(const unsigned char *)s+i,2);
+        dst[i]=(unsigned char)c;dst[i+1]=(unsigned char)(c>>8);
+        if(!c) return i>0;
+        if(c>=0xd800&&c<=0xdbff) {
+            uint16_t next;
+            if(i+4>CAP||i+4>sizeof fixture-(x-b)) return 0;
+            memcpy(&next,(const unsigned char *)s+i+2,2);
+            if(next<0xdc00||next>0xdfff) return 0;
+            dst[i+2]=(unsigned char)next;dst[i+3]=(unsigned char)(next>>8);
+            i+=2;
+        } else if(c>=0xdc00&&c<=0xdfff) return 0;
+    }
+    return 0;
+}
+static void * __attribute__((ms_abi,noinline)) create_file_w(const uint16_t *path,uint32_t access,uint32_t share,void *sa,uint32_t disposition,uint32_t flags,void *template) {
+    struct packet q={.op=OPEN_W},r;
+    if(!access||(access&~0xc0000000u)||share||sa||template||flags!=128||
+       (disposition!=1&&disposition!=3)||!path_copy_w(q.data,path)) {last_error=87;return BAD;}
     q.a=((access&0x80000000u)?1u:0u)|((access&0x40000000u)?2u:0u);
     q.b=disposition==1;
     if(!rpc(&q,&r)||!r.b||r.b==UINT64_MAX) return BAD;
@@ -113,6 +141,7 @@ int main(int argc,char **argv) {
     if(root==MAP_FAILED||arena==MAP_FAILED) return 70;
     memcpy(root,fixture,sizeof fixture);
     PATCH(CreateFileA,create_file);
+    PATCH(CreateFileW,create_file_w);
     PATCH(ReadFile,read_file);
     PATCH(WriteFile,write_file);
     PATCH(CloseHandle,close_file);

@@ -1,6 +1,6 @@
 from pathlib import Path
 from runtime.profile import inspect_fixture
-APIS=('CreateFileA','ReadFile','WriteFile','CloseHandle','FlushFileBuffers','SetFilePointerEx','GetLastError')
+APIS=('CreateFileA','CreateFileW','ReadFile','WriteFile','CloseHandle','FlushFileBuffers','SetFilePointerEx','GetLastError')
 def prepare(raw):return inspect_fixture(raw,APIS)
 def main():
     data,entry,code,span,slots=prepare(Path('build/ws06b/fixture.exe').read_bytes())
