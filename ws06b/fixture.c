@@ -1,0 +1,42 @@
+/* Owned test application, writes actual files via the host broker. */
+typedef unsigned long DWORD;
+typedef void *HANDLE;
+#define BAD ((HANDLE)(unsigned long long)-1)
+#define R 0x80000000UL
+#define W 0x40000000UL
+__declspec(dllimport) HANDLE CreateFileA(const char *,DWORD,DWORD,void *,DWORD,DWORD,HANDLE);
+__declspec(dllimport) int ReadFile(HANDLE,void *,DWORD,DWORD *,void *);
+__declspec(dllimport) int WriteFile(HANDLE,const void *,DWORD,DWORD *,void *);
+__declspec(dllimport) int CloseHandle(HANDLE);
+__declspec(dllimport) int FlushFileBuffers(HANDLE);
+__declspec(dllimport) int SetFilePointerEx(HANDLE,long long,long long *,DWORD);
+__declspec(dllimport) DWORD GetLastError(void);
+struct buffers {unsigned char data[256];DWORD count;};
+static int equal(const unsigned char *p,const char *q,DWORD n) {
+    for(DWORD i=0;i<n;i++) if(p[i]!=(unsigned char)q[i]) return 0;
+    return 1;
+}
+unsigned long long entry(unsigned long long mode,struct buffers *b) {
+    HANDLE a=CreateFileA("C:\\Documents\\project.txt",R|W,0,0,1,128,0);
+    if(a==BAD) return 1;
+    if(mode==1) __builtin_trap();
+    const char *value="WinStyle project";
+    for(unsigned i=0;i<16;i++) b->data[i]=(unsigned char)value[i];
+    if(!WriteFile(a,b->data,16,&b->count,0)||b->count!=16||!FlushFileBuffers(a)) return 2;
+    if(!SetFilePointerEx(a,0,0,0)||!ReadFile(a,b->data,256,&b->count,0)||
+       b->count!=16||!equal(b->data,value,16)) return 3;
+    if(!ReadFile(a,b->data,1,&b->count,0)||b->count) return 4;
+    if(ReadFile(a,(void *)1,1,&b->count,0)||GetLastError()!=87) return 5;
+    if(!CloseHandle(a)||CloseHandle(a)||GetLastError()!=6) return 6;
+    if(CreateFileA("C:\\Documents\\project.txt",W,0,0,1,128,0)!=BAD||GetLastError()!=80) return 7;
+    HANDLE h=CreateFileA("D:\\Projects\\native.txt",R,0,0,3,128,0);
+    if(h==BAD||!ReadFile(h,b->data,256,&b->count,0)||b->count!=11||
+       !equal(b->data,"native file",11)) return 8;
+    if(WriteFile(h,b->data,1,&b->count,0)||!CloseHandle(h)) return 9;
+    if(CreateFileA("C:\\WinStyle\\Runtime\\engine.dll",W,0,0,3,128,0)!=BAD||GetLastError()!=5) return 10;
+    if(CreateFileA("C:\\System\\private",R,0,0,3,128,0)!=BAD||GetLastError()!=5) return 11;
+    if(CreateFileA("C:\\Documents\\..\\private",R,0,0,3,128,0)!=BAD) return 12;
+    h=CreateFileA("D:\\Projects\\track.flp",W,0,0,1,128,0);
+    if(h==BAD||!WriteFile(h,b->data,11,&b->count,0)||!CloseHandle(h)) return 13;
+    return 42;
+}
