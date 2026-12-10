@@ -1,11 +1,9 @@
 /* Synthetic context of the single trusted fixture thread. No PEB/TEB yet. */
 #ifndef WS_RUNTIME_PROCESS_H
 #define WS_RUNTIME_PROCESS_H
-static uint32_t last_error;
+#include "error.h"
 static const uint16_t image_path[]={67,58,92,87,105,110,83,116,121,108,101,92,102,105,120,116,117,114,101,46,101,120,101,0};
 static const uint16_t cmdline[]={34,67,58,92,87,105,110,83,116,121,108,101,92,102,105,120,116,117,114,101,46,101,120,101,34,32,45,45,116,101,115,116,0};
-static uint32_t __attribute__((ms_abi,noinline)) get_last_error(void) {return last_error;}
-static void __attribute__((ms_abi,noinline)) set_last_error(uint32_t value) {last_error=value;}
 static const uint16_t * __attribute__((ms_abi,noinline)) command_line(void) {return cmdline;}
 static void * __attribute__((ms_abi,noinline)) module_handle(const uint16_t *name) {
     if(name) {last_error=126;return NULL;}
