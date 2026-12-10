@@ -40,3 +40,5 @@
 - WS-05D: 7f750f6bd1e1fc9564f112e9c0c95fe8719e55c2, CI 48509279190 SUCCESS 270/270, 100553 прежних fuzz; TLS и реальные два host threads. WS-05C архивирован. Далее WS-05E.
 
 - WS-05E: 723f88e6616037baaba883afa68426b49469516f, CI 48510257174 SUCCESS 275/275, 100553 прежних fuzz; restricted thread lifecycle. WS-05D архивирован. Владелец утвердил общую ФС, системный каталог WinStyle и обычные пользовательские файлы на доступных накопителях. Далее WS-06A.
+
+- WS-06A: 8b810c9cfe3eb7de1a8b47e4cf525fabf1ed7571, CI 48511881661 SUCCESS 290/290, 110553 fuzz; real-file broker. WS-05E архивирован. Далее WS-06B.
