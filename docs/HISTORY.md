@@ -36,3 +36,5 @@
 - WS-05B: ef0daedac3e48ca19c0c5e2974a0618c4d17b9de, CI 48506454716 SUCCESS 259/259, 100553 прежних fuzz; контекст процесса. WS-05A архивирован. Владелец добавил DOOM как цель проверки. Далее WS-05C.
 
 - WS-05C: 5d2d04380e04aaa273c9a954e1011fff61e4c3a2, CI 48507280359 SUCCESS 264/264, 100553 прежних fuzz; общий mapper и DLL lifecycle. WS-05B архивирован. Далее WS-05D.
+
+- WS-05D: 7f750f6bd1e1fc9564f112e9c0c95fe8719e55c2, CI 48509279190 SUCCESS 270/270, 100553 прежних fuzz; TLS и реальные два host threads. WS-05C архивирован. Далее WS-05E.
