@@ -48,3 +48,5 @@
 - WS-06C: 9c97971032e7bb9536614c472af4d89e8ab6baac, CI 48521522039 SUCCESS 309/309, 110553 fuzz; Unicode file API и автономный реестр. WS-06B архивирован как archive/ws06b-dfaa757. Далее WS-06D.
 
 - WS-06D: 0de9ca3e37d4c0a14267925e0cea4703ba662627, CI 48526774614 SUCCESS 317/317, 110553 fuzz; registry API. WS-06C архивирован. Далее WS-07A.
+
+- WS-07A: 3b0c0c6d74fda82c8bd7c797f2f0e068b672b978, CI 48527802599 SUCCESS 323/323, 110553 fuzz; combined file/registry services. WS-06D архивирован. Далее WS-07B.
