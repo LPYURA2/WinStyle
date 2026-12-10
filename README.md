@@ -1,5 +1,4 @@
-# WinStyle
-Независимая штатная среда Windows-приложений рядом с .tea. Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости». Пока лабораторный прототип.
-[PROJECT](docs/PROJECT.md) · [AGENTS](AGENTS.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md) · [Интеграция](docs/INTEGRATION.md).
-WS-04C f77cfe77b155cc56cd25ce09b5e5463803b7e5f0, CI 48421259650 SUCCESS, 233/233, 100553 прежних fuzz. Исполнение собственных связанных EXE/DLL, DIR64, транзитивный и циклический граф. [Отчёт](docs/WS04C.md).
-Linux x86-64: sh run.sh; sh run_sanitizers.sh. Не полноценный sandbox. Не запускать произвольные EXE. Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Перед обновлением main архивировать прежнюю вершину. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Сначала самостоятельная версия.
+# WinStyle — WS-04D
+Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости».
+[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md).
+Ветка feature/ws04d-dynamic-dll. База WS-04C 233/233, CI 48421259650 SUCCESS. Ограниченные LoadLibraryA/GetProcAddress/FreeLibrary для собственной заранее встроенной DLL, поиск по имени/ordinal, refcount, активация/деактивация code page, seccomp exact NONE/RX. 8 новых тестов (ожидаемо 241), CI ещё проверить, локально не запускалось. Не универсальный runtime loader и не sandbox. [Отчёт](docs/WS04D.md). Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Архивы сохранять.
