@@ -50,6 +50,7 @@ sh ws08a/build.sh
 sh ws09a/build.sh
 sh ws09b/build.sh
 sh ws09c/build.sh
+sh ws09d/build.sh
 python3 -m unittest discover -s tests -v
 python3 tests/fuzz.py
 python3 tests/fuzz_exports.py

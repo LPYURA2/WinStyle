@@ -1,5 +1,3 @@
-# WinStyle
-Независимая штатная среда Windows-приложений рядом с .tea. Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости». Пока лабораторный прототип.
-[PROJECT](docs/PROJECT.md) · [AGENTS](AGENTS.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md) · [Файловая архитектура](docs/FILESYSTEM.md) · [Графика](docs/GUI.md) · [Звук](docs/AUDIO.md) · [Обновления](docs/UPDATES.md) · [Испытательная платформа](docs/TEST_PLATFORM.md) · [Интеграция](docs/INTEGRATION.md).
-WS-09C 6bc37d7e2d1d1f0fbcf2d0b329f7f9d56174eeac, CI 48766885064 SUCCESS, 420/420, 130553 fuzz. Unified memory/process/file/registry/audio/window runtime. [Отчёт](docs/WS09C.md).
-Linux x86-64: sh run.sh; sh run_sanitizers.sh. Не полноценный sandbox. Не запускать произвольные EXE. Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Перед обновлением main архивировать прежнюю вершину. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Сначала самостоятельная версия.
+# WinStyle — WS-09D
+[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [UPDATES](docs/UPDATES.md) · [AUDIO](docs/AUDIO.md).
+WS-09C CI SUCCESS 420/420, 130553 fuzz; main promotion blocked by connector error, archive/ws09b verified. WS-09D: combined event API, 46 imports, 11 new tests (expected 431). CI pending, not locally tested. Not general loader or sandbox. Only LPYURA2/WinStyle. [Report](docs/WS09D.md).
