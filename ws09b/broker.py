@@ -1,5 +1,5 @@
 """Unified owned-PE process: file, registry, audio, and window services."""
-import os,signal,subprocess,time
+import os,selectors,signal,subprocess,time
 from pathlib import Path
 from dataclasses import dataclass
 from ws09a.broker import Session as Services
