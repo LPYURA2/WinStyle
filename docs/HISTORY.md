@@ -74,3 +74,5 @@
 - WS-09A: 270af69b4d2c57159b5f710f2fbdda00d14c7357, CI 48763936205 SUCCESS 405/405, 130553 fuzz; unified file/registry/audio. WS-08B архивирован. Далее WS-09B. Владелец утвердил самостоятельные обновления WinStyle и обновление в составе глобального пакета StyleOS.
 
 - WS-09B: d5c2aa0bb33ecea71ed64eb124a706bbbdac12ef, CI 48765767249 SUCCESS 411/411, 130553 fuzz; unified file/registry/audio/GUI. Initial missing selectors import fixed. WS-09A архивирован. Далее WS-09C.
+
+- WS-09C: 6bc37d7e2d1d1f0fbcf2d0b329f7f9d56174eeac, CI 48766885064 SUCCESS 420/420, 130553 fuzz; unified memory/process. WS-09B архивирован. Далее WS-09D.
