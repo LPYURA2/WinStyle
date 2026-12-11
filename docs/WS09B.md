@@ -4,3 +4,6 @@ Not general Windows loader, no arbitrary EXE or full isolation. Combined GUI use
 
 ## Исправление первой приёмки
 CI 48765121770: 410/411, один ERROR в test_real_pe_four_services, NameError: selectors not defined на проверке EOF после успешного выхода child. Добавлен отсутствующий импорт; проверка лишнего вывода и все assertions сохранены. Повторный полный CI обязателен. Fuzz/sanitizer в первом запуске после ошибки не выполнялись.
+
+## Приёмка
+CI 48765767249 SUCCESS для d5c2aa0bb33ecea71ed64eb124a706bbbdac12ef. 411/411, все 6 новых тестов; 130553 fuzz, 0 неожиданных исключений. Ограничения остаются.
