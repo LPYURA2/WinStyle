@@ -66,3 +66,5 @@
 - WS-07H: 9cde48b2a5ed06586355a5398367c2fcc2af60d4, CI 48564333243 SUCCESS 370/370, 120553 fuzz; window classes and guest WndProc. WS-07G архивирован. Далее WS-07I.
 
 - WS-07I: f7e6049d72432bab224f784d221d1511401ce191, CI 48650059433 SUCCESS 379/379, 120553 fuzz; window timers. WS-07H архивирован. Далее WS-08A.
+
+- WS-08A: f940409978570b4fd4906669f752252ae5552b85, CI 48762034464 SUCCESS 389/389, 120553 fuzz; WINMM waveOut PCM capture. WS-07I архивирован. Далее WS-08B. Владелец уточнил: штатный звук StyleOS появится после фирменных функций на этапе интернета; интеграцию WinStyle не форсировать.
