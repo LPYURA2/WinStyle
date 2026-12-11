@@ -70,3 +70,5 @@
 - WS-08A: f940409978570b4fd4906669f752252ae5552b85, CI 48762034464 SUCCESS 389/389, 120553 fuzz; WINMM waveOut PCM capture. WS-07I архивирован. Далее WS-08B. Владелец уточнил: штатный звук StyleOS появится после фирменных функций на этапе интернета; интеграцию WinStyle не форсировать.
 
 - WS-08B: 80afa02f41de06474fca65920f10bc9d4c8594e0, CI 48762847768 SUCCESS 399/399, 130553 fuzz; trusted PCM mixer/sink. WS-08A архивирован. Далее WS-09A, объединение runtime.
+
+- WS-09A: 270af69b4d2c57159b5f710f2fbdda00d14c7357, CI 48763936205 SUCCESS 405/405, 130553 fuzz; unified file/registry/audio. WS-08B архивирован. Далее WS-09B. Владелец утвердил самостоятельные обновления WinStyle и обновление в составе глобального пакета StyleOS.

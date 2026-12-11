@@ -1,3 +1,5 @@
-# WinStyle — WS-09A
-[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [AUDIO](docs/AUDIO.md) · [FIRST_RELEASE](docs/FIRST_RELEASE.md).
-WS-08B accepted 399/399, 130553 fuzz. WS-09A: one owned PE uses KERNEL32/ADVAPI32/WINMM, shared API implementations, combined file/registry/audio broker, typed handles and separated error domains. 6 new tests (expected 405), CI pending, not locally tested. No physical audio output or arbitrary EXE, no StyleOS integration. Only LPYURA2/WinStyle. [Report](docs/WS09A.md).
+# WinStyle
+Независимая штатная среда Windows-приложений рядом с .tea. Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости». Пока лабораторный прототип.
+[PROJECT](docs/PROJECT.md) · [AGENTS](AGENTS.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md) · [Файловая архитектура](docs/FILESYSTEM.md) · [Графика](docs/GUI.md) · [Звук](docs/AUDIO.md) · [Обновления](docs/UPDATES.md) · [Испытательная платформа](docs/TEST_PLATFORM.md) · [Интеграция](docs/INTEGRATION.md).
+WS-09A 270af69b4d2c57159b5f710f2fbdda00d14c7357, CI 48763936205 SUCCESS, 405/405, 130553 fuzz. Unified file/registry/audio broker. [Отчёт](docs/WS09A.md).
+Linux x86-64: sh run.sh; sh run_sanitizers.sh. Не полноценный sandbox. Не запускать произвольные EXE. Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Перед обновлением main архивировать прежнюю вершину. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Сначала самостоятельная версия.
