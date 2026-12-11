@@ -1,3 +1,5 @@
-# WinStyle — WS-07I
-[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [GUI](docs/GUI.md) · [TEST_PLATFORM](docs/TEST_PLATFORM.md).
-WS-07H accepted 370/370, 120553 fuzz. WS-07I: window-owned monotonic timers, coalesced low-priority WM_TIMER, SetTimer/KillTimer, guest WndProc delivery, cleanup. 9 new tests (expected 379), CI pending, not locally tested. Restricted fixed PE; no arbitrary EXE or StyleOS integration. Only LPYURA2/WinStyle. [Report](docs/WS07I.md).
+# WinStyle
+Независимая штатная среда Windows-приложений рядом с .tea. Скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости». Пока лабораторный прототип.
+[PROJECT](docs/PROJECT.md) · [AGENTS](AGENTS.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [VERSIONS](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Целевые приложения](docs/COMPATIBILITY.md) · [Файловая архитектура](docs/FILESYSTEM.md) · [Графика](docs/GUI.md) · [Испытательная платформа](docs/TEST_PLATFORM.md) · [Интеграция](docs/INTEGRATION.md).
+WS-07I f7e6049d72432bab224f784d221d1511401ce191, CI 48650059433 SUCCESS, 379/379, 120553 fuzz. Window timers, restricted SetTimer/KillTimer, WndProc WM_TIMER. [Отчёт](docs/WS07I.md).
+Linux x86-64: sh run.sh; sh run_sanitizers.sh. Не полноценный sandbox. Не запускать произвольные EXE. Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Перед обновлением main архивировать прежнюю вершину. Только LPYURA2/WinStyle; StyleOS и ядро не трогать. Сначала самостоятельная версия.
