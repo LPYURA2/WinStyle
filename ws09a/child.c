@@ -1,0 +1,111 @@
+/* Fixed owned fixture. All file operations go to a separate broker. */
+#define _GNU_SOURCE
+#include <stdint.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/resource.h>
+#include <unistd.h>
+#include "fixture.h"
+#include "policy.h"
+#include "../runtime/error.h"
+#define MAGIC 0x33505357u
+#define VERSION 3u
+#define CAP 256u
+#define BAD ((void *)UINTPTR_MAX)
+enum { OPEN=1,READ_FILE,WRITE_FILE,CLOSE_FILE,SYNC_FILE,SEEK_FILE,DONE,OPEN_W };
+struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
+_Static_assert(sizeof(struct packet)==288,"wire size");
+static unsigned char *root,*arena;
+static uint32_t seq;
+static int broken;
+static int transfer(long nr,int fd,void *buf,size_t n) {
+    unsigned char *p=buf;
+    while(n) {
+        long k=syscall(nr,fd,p,n);
+        if(k<0&&errno==EINTR) continue;
+        if(k<=0||(size_t)k>n) return -1;
+        p+=k;n-=(size_t)k;
+    }
+    return 0;
+}
+static uint32_t transport(struct packet *q,struct packet *r,uint32_t failure) {
+    if(broken||seq>=64) return failure;
+    q->magic=MAGIC;q->version=VERSION;q->seq=++seq;
+    memset(r,0,sizeof *r);
+    if(transfer(SYS_write,1,q,sizeof *q)||transfer(SYS_read,0,r,sizeof *r)||
+       r->magic!=MAGIC||r->version!=VERSION||r->op!=q->op||r->seq!=seq||r->a>65535) {
+        broken=1;return failure;
+    }
+    return (uint32_t)r->a;
+}
+static int rpc(struct packet *q,struct packet *r) {
+    uint32_t status=transport(q,r,31);
+    if(status){last_error=status;return 0;}
+    return 1;
+}
+
+static int range(const void *p,size_t n) {
+    uintptr_t x=(uintptr_t)p,b=(uintptr_t)arena;
+    return x>=b&&x-b<=4096&&n<=4096-(x-b);
+}
+static int out_ok(uint32_t *p) {return range(p,4)&&!((uintptr_t)p%4);}
+enum { REG_CREATE=20,REG_OPEN,REG_SET,REG_QUERY,REG_DELETE,REG_CLOSE,REG_DONE };
+static uint32_t registry_rpc(struct packet *q,struct packet *r) {
+    return transport(q,r,31);
+}
+#include "../runtime/file_api.h"
+#include "../runtime/registry_api.h"
+enum { OPEN_AUDIO=60,WRITE_AUDIO,RESET_AUDIO,CLOSE_AUDIO };
+static uint32_t audio_rpc(struct packet *q,struct packet *r){return transport(q,r,1);}
+#include "../runtime/audio_api.h"
+static int limit(int k,rlim_t v) {struct rlimit r={v,v};return setrlimit(k,&r);}
+#define PATCH(name,fn) do { __typeof__(&(fn)) fp=&(fn); \
+    _Static_assert(sizeof fp==8,"x64 pointer"); \
+    _Static_assert(IAT_##name+8<=sizeof fixture,"IAT bound"); \
+    memcpy(root+IAT_##name,&fp,8); } while(0)
+typedef uint64_t (__attribute__((ms_abi)) *entry_fn)(uint64_t,void *);
+int main(int argc,char **argv) {
+    if(argc!=2) return 64;
+    unsigned mode;
+    if(!strcmp(argv[1],"normal")) mode=0;
+    else if(!strcmp(argv[1],"trap")) mode=1;
+    else if(!strcmp(argv[1],"policy")) mode=2;
+    else return 64;
+    if(limit(RLIMIT_CORE,0)||limit(RLIMIT_CPU,3)||limit(RLIMIT_AS,128u*1024u*1024u)||
+       sysconf(_SC_PAGESIZE)!=4096) return 70;
+    root=mmap(NULL,sizeof fixture,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    arena=mmap(NULL,4096,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+    if(root==MAP_FAILED||arena==MAP_FAILED) return 70;
+    memcpy(root,fixture,sizeof fixture);
+    PATCH(CreateFileA,create_file);
+    PATCH(CreateFileW,create_file_w);
+    PATCH(ReadFile,read_file);
+    PATCH(WriteFile,write_file);
+    PATCH(CloseHandle,close_file);
+    PATCH(FlushFileBuffers,sync_file);
+    PATCH(SetFilePointerEx,seek_file);
+    PATCH(GetLastError,get_last_error);
+    PATCH(RegCreateKeyExW,create_key);
+    PATCH(RegOpenKeyExW,open_existing);
+    PATCH(RegSetValueExW,set_value);
+    PATCH(RegQueryValueExW,query_value);
+    PATCH(RegDeleteValueW,delete_value);
+    PATCH(RegCloseKey,close_key);
+    PATCH(waveOutOpen,open_audio);
+    PATCH(waveOutPrepareHeader,prepare_audio);
+    PATCH(waveOutWrite,write_audio);
+    PATCH(waveOutUnprepareHeader,unprepare_audio);
+    PATCH(waveOutReset,reset_audio);
+    PATCH(waveOutClose,close_audio);
+    if(mprotect(root,sizeof fixture,PROT_READ)||mprotect(root+FIX_CODE,FIX_CODE_SIZE,PROT_READ|PROT_EXEC)) return 70;
+    entry_fn entry=(entry_fn)(root+FIX_ENTRY);
+    if(install_policy()) return 75;
+    if(mode==2) {
+        if(syscall(SYS_openat,-100,"/dev/null",0)!=-1||errno!=EPERM) _exit(76);
+        if(syscall(SYS_mprotect,root+FIX_CODE,4096,PROT_READ|PROT_WRITE)!=-1||errno!=EPERM) _exit(77);
+        _exit(0);
+    }
+    uint64_t result=entry(mode,arena);
+    struct packet q={.op=DONE,.a=result},r;
+    _exit(!broken&&result==42&&rpc(&q,&r)&&r.b==1?0:73);
+}
