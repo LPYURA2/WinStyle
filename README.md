@@ -1,5 +1,12 @@
-# WinStyle — WS-09D
-[PROJECT](docs/PROJECT.md) · [STATE](docs/STATE.md) · [NEXT](docs/NEXT.md) · [UPDATES](docs/UPDATES.md) · [AUDIO](docs/AUDIO.md).
-WS-09C CI SUCCESS 420/420, 130553 fuzz; main promotion blocked by connector error, archive/ws09b verified. WS-09D: combined event API, 46 imports, 12 new tests (expected 432). CI pending, not locally tested. Not general loader or sandbox. Only LPYURA2/WinStyle. [Report](docs/WS09D.md).
+# WinStyle
 
-[Engineering and provenance policy](docs/ENGINEERING.md) · [WinInt future proposal](docs/WININT.md). First WS-09D CI 430/431; bounded request budget and diagnostics corrected, retest pending.
+Независимая штатная среда исполнения Windows-приложений рядом с .tea. Цель: скачал → установил → запустил → пользуешься. Будущее обновление StyleOS — «Протокол совместимости».
+
+Текущая проверенная ревизия WS-09D.1: 432/432 тестов, 130553 fuzz-проверки, [CI 49286422577](https://github.com/LPYURA2/WinStyle/actions/runs/49286422577). Лабораторный прототип, не готовый загрузчик произвольных EXE.
+
+## Документация
+[Проект](docs/PROJECT.md) · [Состояние](docs/STATE.md) · [Продолжение](docs/NEXT.md) · [Версии](docs/VERSIONS.md) · [Первая версия](docs/FIRST_RELEASE.md) · [Совместимость](docs/COMPATIBILITY.md) · [Инженерные требования](docs/ENGINEERING.md) · [Обновления](docs/UPDATES.md) · [Интеграция](docs/INTEGRATION.md) · [WinInt — предложение](docs/WININT.md).
+
+## Испытания
+Linux x86-64: sh run.sh; sh run_sanitizers.sh. Использовать только собственные тестовые PE. Не считать текущую защиту полноценным sandbox.
+Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Только LPYURA2/WinStyle. StyleOS и ядро не трогать. Сначала самостоятельная версия.
