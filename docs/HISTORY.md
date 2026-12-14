@@ -78,3 +78,5 @@
 - WS-09C: 6bc37d7e2d1d1f0fbcf2d0b329f7f9d56174eeac, CI 48766885064 SUCCESS 420/420, 130553 fuzz; unified memory/process. WS-09B архивирован. Далее WS-09D.
 
 - WS-09D.1: 45bb802c3e4ab65eeb92624b53ff37c827c3734c, CI 49286422577 SUCCESS 432/432, 130553 fuzz. Unified event resources and bounded request budget. WS-09C restored to main and archived. ENGINEERING.md and WININT.md added. Next WS-09E.
+
+- WS-09E: ef47e22228957de74f4f2426484fbdd012be0865, CI 49288648710 SUCCESS 438/438, 130553 fuzz. Fixed owned DLL lifecycle integrated. WS-09D.1 archived. Next WS-09F.
