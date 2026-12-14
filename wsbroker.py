@@ -15,8 +15,7 @@ GET_PID = 1
 FRAME = struct.Struct('<III')
 TIMEOUT = 4.0
 
-class ProtocolError(ValueError):
-    pass
+from runtime.protocol_error import ProtocolError
 
 def frame(value):
     return FRAME.pack(MAGIC, VERSION, value)

@@ -12,38 +12,20 @@ from wsfiles import FileBroker, FileError, READ, WRITE
 from wsbroker import ProtocolError
 
 CHILD=Path(__file__).resolve().parents[1]/'build/ws06b/child'
-MAGIC=0x33505357
-VERSION=3
-CAP=256
-PACKET=struct.Struct('<IIIIQQ256s')
-OPEN,READ_FILE,WRITE_FILE,CLOSE_FILE,SYNC_FILE,SEEK_FILE,DONE,OPEN_W=range(1,9)
-MAX_REQUESTS=64
-TIMEOUT=4.0
-def packet(op,seq,a=0,b=0,data=b''):
-    if type(data) is not bytes or len(data)>CAP: raise ProtocolError('payload')
-    return PACKET.pack(MAGIC,VERSION,op,seq,a,b,data)
-def io_ready(fd,event,deadline):
-    with selectors.DefaultSelector() as sel:
-        sel.register(fd,event)
-        left=deadline-time.monotonic()
-        if left<=0 or not sel.select(left): raise ProtocolError('deadline')
-def read_packet(fd,deadline):
-    raw=bytearray()
-    while len(raw)<PACKET.size:
-        io_ready(fd,selectors.EVENT_READ,deadline)
-        try: block=os.read(fd,PACKET.size-len(raw))
-        except BlockingIOError: continue
-        if not block: raise ProtocolError('truncated packet')
-        raw.extend(block)
-    return bytes(raw)
-def write_packet(fd,data,deadline):
-    while data:
-        io_ready(fd,selectors.EVENT_WRITE,deadline)
-        try:n=os.write(fd,data)
-        except BlockingIOError:continue
-        except BrokenPipeError as exc:raise ProtocolError('broken pipe') from exc
-        if n<=0:raise ProtocolError('response write')
-        data=data[n:]
+# Historical names remain available for existing fixture callers.
+from runtime.wire import (
+    MAGIC, VERSION, CAP, PACKET, MAX_REQUESTS, TIMEOUT,
+    Operation, packet, io_ready, read_packet, write_packet,
+)
+
+OPEN = Operation.FILE_OPEN.value
+READ_FILE = Operation.FILE_READ.value
+WRITE_FILE = Operation.FILE_WRITE.value
+CLOSE_FILE = Operation.FILE_CLOSE.value
+SYNC_FILE = Operation.FILE_SYNC.value
+SEEK_FILE = Operation.FILE_SEEK.value
+DONE = Operation.COMPLETE.value
+OPEN_W = Operation.FILE_OPEN_W.value
 
 class Session:
     def __init__(self,table,grants):

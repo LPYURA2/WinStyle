@@ -2,12 +2,16 @@
 import os,signal,subprocess,time
 from pathlib import Path
 from dataclasses import dataclass
-from ws06b.broker import packet,PACKET,MAGIC,VERSION,CAP,MAX_REQUESTS,TIMEOUT,read_packet,write_packet,io_ready
+from runtime.wire import packet,PACKET,MAGIC,VERSION,CAP,MAX_REQUESTS,TIMEOUT,read_packet,write_packet,io_ready,Operation
 import selectors
 from wsbroker import ProtocolError
 from wsaudio import AudioService,AudioError,PCM,wav_bytes
 CHILD=Path(__file__).resolve().parents[1]/'build/ws08a/child'
-OPEN,WRITE,RESET,CLOSE,DONE=range(60,65)
+OPEN = Operation.AUDIO_OPEN.value
+WRITE = Operation.AUDIO_WRITE.value
+RESET = Operation.AUDIO_RESET.value
+CLOSE = Operation.AUDIO_CLOSE.value
+DONE = Operation.AUDIO_COMPLETE.value
 class Session:
     def __init__(self,table):
         self.table=table;self.sid=table.session();self.h=None;self.seq=0;self.closed=False;self.done=False;self.format=None;self.capture=bytearray()

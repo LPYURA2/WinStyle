@@ -5,7 +5,7 @@ The caller serializes dispatch and owns the sequence counter.
 """
 from dataclasses import dataclass
 
-from ws06b import broker as wire
+from runtime import wire
 from wsbroker import ProtocolError
 from runtime.session_handles import HandleKind
 

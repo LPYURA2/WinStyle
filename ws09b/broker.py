@@ -4,7 +4,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from ws09a.broker import Session as Services
 from runtime.session_handles import HandleKind
-from ws06b import broker as wire
+from runtime import wire
 from ws07c import broker as gui
 from wswindows import WM_LBUTTONDOWN
 from wsbroker import ProtocolError

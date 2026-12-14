@@ -1,11 +1,18 @@
 """Scoped registry RPC for fixed owned PE only. Shares bounded pipe transport."""
 import os,selectors,signal,subprocess,time
 from pathlib import Path
-from ws06b.broker import packet,PACKET,MAGIC,VERSION,CAP,MAX_REQUESTS,TIMEOUT,read_packet,write_packet,io_ready,Result
+from runtime.wire import packet,PACKET,MAGIC,VERSION,CAP,MAX_REQUESTS,TIMEOUT,read_packet,write_packet,io_ready,Operation
+from ws06b.broker import Result
 from wsbroker import ProtocolError
 from wsregistry import RegistryError
 CHILD=Path(__file__).resolve().parents[1]/'build/ws06d/child'
-CREATE,OPEN,SET,QUERY,DELETE,CLOSE,DONE=range(20,27)
+CREATE = Operation.REG_CREATE.value
+OPEN = Operation.REG_OPEN.value
+SET = Operation.REG_SET.value
+QUERY = Operation.REG_QUERY.value
+DELETE = Operation.REG_DELETE.value
+CLOSE = Operation.REG_CLOSE.value
+DONE = Operation.REG_COMPLETE.value
 def wide(data,empty=False):
     end=next((i for i in range(0,len(data),2) if data[i:i+2]==b'\0\0'),-1)
     if end<0 or (not empty and end==0) or any(data[end+2:]):raise ProtocolError('wide framing')

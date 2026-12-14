@@ -3,13 +3,13 @@ import os,selectors,signal,subprocess,time
 from pathlib import Path
 from dataclasses import dataclass
 from ws09b.broker import Session as Services
-from ws06b import broker as wire
+from runtime import wire
 from ws07c import broker as gui
 from wswindows import WM_LBUTTONDOWN
 from wsbroker import ProtocolError
 from wsaudio import wav_bytes
 CHILD=Path(__file__).resolve().parents[1]/'build/ws09c/child'
-GET_PID=70
+GET_PID = wire.Operation.GET_PID.value
 class Session(Services):
     pid=None
     def _route_request(self, request):

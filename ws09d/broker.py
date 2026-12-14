@@ -5,14 +5,18 @@ from dataclasses import dataclass
 from ws09c.broker import Session as Services
 from wsresources import ResourceTable,ResourceError
 from runtime.session_handles import EVENT_TAG, HandleKind
-from ws06b import broker as wire
+from runtime import wire
 from ws07c import broker as gui
 from wswindows import WM_LBUTTONDOWN
 from wsbroker import ProtocolError
 from wsaudio import wav_bytes
 CHILD=Path(__file__).resolve().parents[1]/'build/ws09d/child'
-GET_PID=70
-EVENT_CREATE,EVENT_SET,EVENT_RESET,EVENT_WAIT,EVENT_CLOSE=range(71,76)
+GET_PID = wire.Operation.GET_PID.value
+EVENT_CREATE = wire.Operation.EVENT_CREATE.value
+EVENT_SET = wire.Operation.EVENT_SET.value
+EVENT_RESET = wire.Operation.EVENT_RESET.value
+EVENT_WAIT = wire.Operation.EVENT_WAIT.value
+EVENT_CLOSE = wire.Operation.EVENT_CLOSE.value
 class Session(Services):
     request_limit = 128
     def __init__(self, *args):

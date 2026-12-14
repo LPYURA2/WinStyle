@@ -2,13 +2,27 @@
 import os,selectors,signal,struct,subprocess,time
 from pathlib import Path
 from dataclasses import dataclass
-from ws06b import broker as wire
+from runtime import wire
+from runtime.wire import Operation
 from ws06d.broker import wide
 from wsbroker import ProtocolError
 from wswindows import WindowService,WindowError,WM_LBUTTONDOWN
 CHILD=Path(__file__).resolve().parents[1]/'build/ws07c/child'
-CREATE,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT,FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT,SHARED_PRESENT=range(40,53)
-SET_TIMER,KILL_TIMER=53,54
+CREATE = Operation.GUI_CREATE.value
+SHOW = Operation.GUI_SHOW.value
+GETDC = Operation.GUI_GETDC.value
+RELEASEDC = Operation.GUI_RELEASEDC.value
+PIXEL = Operation.GUI_PIXEL.value
+PEEK = Operation.GUI_PEEK.value
+DESTROY = Operation.GUI_DESTROY.value
+DONE = Operation.GUI_COMPLETE.value
+BLIT = Operation.GUI_BLIT.value
+FRAME_BEGIN = Operation.GUI_FRAME_BEGIN.value
+FRAME_CHUNK = Operation.GUI_FRAME_CHUNK.value
+FRAME_COMMIT = Operation.GUI_FRAME_COMMIT.value
+SHARED_PRESENT = Operation.GUI_SHARED_PRESENT.value
+SET_TIMER = Operation.GUI_SET_TIMER.value
+KILL_TIMER = Operation.GUI_KILL_TIMER.value
 SHARED_SIZE=256000
 MSG=struct.Struct('<QIIQQIiiI')
 class Session:
