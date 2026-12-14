@@ -14,6 +14,7 @@ GET_PID=70
 EVENT_CREATE,EVENT_SET,EVENT_RESET,EVENT_WAIT,EVENT_CLOSE=range(71,76)
 EVENT_TAG=1<<63
 class Session(Services):
+    request_limit = 128
     def __init__(self,*args):
         super().__init__(*args)
         try:
@@ -30,7 +31,7 @@ class Session(Services):
             m,v,op,seq,a,b,data=wire.PACKET.unpack(raw)
             if op==wire.DONE and self.event_handles:raise ProtocolError('event leak')
             if EVENT_CREATE<=op<=EVENT_CLOSE:
-                if self.closed or self.done or self.seq>=wire.MAX_REQUESTS or (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or b or any(data) or (op==EVENT_CREATE and a not in (0,1)):
+                if self.closed or self.done or self.seq>=self.request_limit or (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or b or any(data) or (op==EVENT_CREATE and a not in (0,1)):
                     raise ProtocolError('event frame')
                 self.seq=seq
                 try:
@@ -69,7 +70,15 @@ def run(files,grants,registry,sound,windows,user='Alice',app='App',mode='normal'
             try:
                 infd=child.stdin.fileno();outfd=child.stdout.fileno()
                 os.set_blocking(infd,False);os.set_blocking(outfd,False)
-                while not session.done:wire.write_packet(infd,session.dispatch(wire.read_packet(outfd,deadline)),deadline)
+                while not session.done:
+                    try:
+                        request = wire.read_packet(outfd, deadline)
+                    except ProtocolError as exc:
+                        if str(exc) != 'truncated packet':
+                            raise
+                        status = child.wait(timeout=max(0, deadline-time.monotonic()))
+                        raise ProtocolError(f'{exc}; requests={session.seq}, child_status={status}') from exc
+                    wire.write_packet(infd, session.dispatch(request), deadline)
                 child.stdin.close()
                 if child.wait(timeout=max(0,deadline-time.monotonic())):raise ProtocolError('child failed')
                 wire.io_ready(outfd,selectors.EVENT_READ,deadline)

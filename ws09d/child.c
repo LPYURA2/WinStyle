@@ -11,6 +11,7 @@
 #define MAGIC 0x33505357u
 #define VERSION 3u
 #define CAP 256u
+#define REQUEST_LIMIT 128u
 #define BAD ((void *)UINTPTR_MAX)
 enum { OPEN=1,READ_FILE,WRITE_FILE,CLOSE_FILE,SYNC_FILE,SEEK_FILE,DONE,OPEN_W };
 struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
@@ -29,7 +30,7 @@ static int transfer(long nr,int fd,void *buf,size_t n) {
     return 0;
 }
 static uint32_t transport(struct packet *q,struct packet *r,uint32_t failure) {
-    if(broken||seq>=64) return failure;
+    if(broken||seq>=REQUEST_LIMIT) return failure;
     q->magic=MAGIC;q->version=VERSION;q->seq=++seq;
     memset(r,0,sizeof *r);
     if(transfer(SYS_write,1,q,sizeof *q)||transfer(SYS_read,0,r,sizeof *r)||
@@ -181,6 +182,7 @@ int main(int argc,char **argv) {
         _exit(0);
     }
     uint64_t result=entry(mode,arena);
+    if(result!=42) _exit(result>0 && result<64 ? (int)result : 73);
     for(unsigned i=0;i<SLOTS;i++) if(state[i]) _exit(74);
     struct packet q={.op=DONE,.a=result},r;
     _exit(!broken&&result==42&&rpc(&q,&r)&&r.b==1?0:73);

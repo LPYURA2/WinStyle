@@ -9,6 +9,7 @@ from ws08a import broker as audio
 from wsaudio import wav_bytes
 CHILD=Path(__file__).resolve().parents[1]/'build/ws09a/child'
 class Session:
+    request_limit = file.MAX_REQUESTS
     def __init__(self,files,grants,registry,sound,user,app):
         self.file=file.Session(files,grants)
         try:self.reg=reg.Session(registry,user,app)
@@ -27,7 +28,7 @@ class Session:
                 try:self.reg.close()
                 finally:self.audio.close();self.handles.clear();self.closed=True
     def dispatch(self,raw):
-        if self.closed or self.done or self.seq>=file.MAX_REQUESTS:raise ProtocolError('state')
+        if self.closed or self.done or self.seq>=self.request_limit:raise ProtocolError('state')
         if type(raw) is not bytes or len(raw)!=file.PACKET.size:raise ProtocolError('size')
         m,v,op,seq,a,b,data=file.PACKET.unpack(raw)
         if (m,v,seq)!=(file.MAGIC,file.VERSION,self.seq+1):raise ProtocolError('header')

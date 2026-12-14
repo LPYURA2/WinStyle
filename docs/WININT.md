@@ -1,0 +1,5 @@
+# WinInt — future direction (proposal, not active development)
+
+Owner raised Android as a future platform on 2026-12-14. Keep WinStyle as priority; do not create an Android repository or APK until separate approval and independent WinStyle acceptance.
+
+Potential reuse: independently authored PE parsing, API semantics, registry/resource models, import resolution and tests. Platform-specific parts must remain behind documented host interfaces. Current Linux/x86-64 child, seccomp policy, X11 backend and build-time fixed fixtures are not a portable runtime and cannot be copied unchanged onto Android. On ARM64, x86/x64 Windows programs require an ISA translation layer in addition to Windows API/ABI compatibility; ARM64 Windows software would need its own ABI support. Evaluate graphics, input, audio, Android app sandbox, storage permissions, JIT restrictions, distribution and license obligations separately. No promise of broad compatibility, rootless execution, Google Play approval or performance. WinInt is a working name requiring trademark review. No StyleOS changes.

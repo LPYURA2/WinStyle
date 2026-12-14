@@ -115,3 +115,19 @@ class RuntimeEvents(unittest.TestCase):
                 with self.assertRaises(ProtocolError):s.dispatch(q)
             self.assertEqual(s.seq,0)
         finally:s.close()
+
+    def test_combined_request_budget(self):
+        from ws09c.broker import Session as PreviousSession
+        self.assertEqual(PreviousSession.request_limit,64)
+        s=Session(self.files,self.grants,self.registry,self.sound,self.windows,'Alice','App')
+        try:
+            self.assertEqual(s.request_limit,128)
+            h=f.PACKET.unpack(s.dispatch(f.packet(EVENT_CREATE,1)))[5]
+            for sequence in range(2,128):
+                response=s.dispatch(f.packet(EVENT_WAIT,sequence,h))
+                self.assertEqual(f.PACKET.unpack(response)[5],258)
+            s.dispatch(f.packet(EVENT_CLOSE,128,h))
+            with self.assertRaises(ProtocolError):s.dispatch(f.packet(f.DONE,129,42))
+            self.assertEqual(s.seq,128)
+        finally:s.close()
+        self.assertEqual(s.events.counts(),(0,0))

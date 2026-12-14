@@ -16,7 +16,7 @@ class Session(Services):
         if type(raw) is bytes and len(raw)==wire.PACKET.size:
             m,v,op,seq,a,b,data=wire.PACKET.unpack(raw)
             if op==GET_PID:
-                if self.closed or self.done or self.seq>=wire.MAX_REQUESTS or (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or a or b or any(data) or type(self.pid) is not int or not 0<self.pid<=0xffffffff:
+                if self.closed or self.done or self.seq>=self.request_limit or (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or a or b or any(data) or type(self.pid) is not int or not 0<self.pid<=0xffffffff:
                     raise ProtocolError('process context')
                 self.seq=seq;return wire.packet(op,seq,0,self.pid)
         return super().dispatch(raw)

@@ -31,7 +31,7 @@ class Session(Services):
         h=self.gui_to_guest.pop(internal)
         del self.guest_to_gui[h]
     def dispatch(self,raw):
-        if self.closed or self.done or self.seq>=wire.MAX_REQUESTS:raise ProtocolError('state')
+        if self.closed or self.done or self.seq>=self.request_limit:raise ProtocolError('state')
         if type(raw) is not bytes or len(raw)!=wire.PACKET.size:raise ProtocolError('size')
         m,v,op,seq,a,b,data=wire.PACKET.unpack(raw)
         if (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1):raise ProtocolError('header')
