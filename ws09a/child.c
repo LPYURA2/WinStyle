@@ -8,13 +8,9 @@
 #include "fixture.h"
 #include "policy.h"
 #include "../runtime/error.h"
-#define MAGIC 0x33505357u
-#define VERSION 3u
-#define CAP 256u
+#include "../runtime/wire.h"
 #define BAD ((void *)UINTPTR_MAX)
-enum { OPEN=1,READ_FILE,WRITE_FILE,CLOSE_FILE,SYNC_FILE,SEEK_FILE,DONE,OPEN_W };
-struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
-_Static_assert(sizeof(struct packet)==288,"wire size");
+enum { OPEN = WS_OP_FILE_OPEN, READ_FILE = WS_OP_FILE_READ, WRITE_FILE = WS_OP_FILE_WRITE, CLOSE_FILE = WS_OP_FILE_CLOSE, SYNC_FILE = WS_OP_FILE_SYNC, SEEK_FILE = WS_OP_FILE_SEEK, DONE = WS_OP_COMPLETE, OPEN_W = WS_OP_FILE_OPEN_W };
 static unsigned char *root,*arena;
 static uint32_t seq;
 static int broken;
@@ -49,13 +45,13 @@ static int range(const void *p,size_t n) {
     return x>=b&&x-b<=4096&&n<=4096-(x-b);
 }
 static int out_ok(uint32_t *p) {return range(p,4)&&!((uintptr_t)p%4);}
-enum { REG_CREATE=20,REG_OPEN,REG_SET,REG_QUERY,REG_DELETE,REG_CLOSE,REG_DONE };
+enum { REG_CREATE = WS_OP_REG_CREATE, REG_OPEN = WS_OP_REG_OPEN, REG_SET = WS_OP_REG_SET, REG_QUERY = WS_OP_REG_QUERY, REG_DELETE = WS_OP_REG_DELETE, REG_CLOSE = WS_OP_REG_CLOSE, REG_DONE = WS_OP_REG_COMPLETE };
 static uint32_t registry_rpc(struct packet *q,struct packet *r) {
     return transport(q,r,31);
 }
 #include "../runtime/file_api.h"
 #include "../runtime/registry_api.h"
-enum { OPEN_AUDIO=60,WRITE_AUDIO,RESET_AUDIO,CLOSE_AUDIO };
+enum { OPEN_AUDIO = WS_OP_AUDIO_OPEN, WRITE_AUDIO = WS_OP_AUDIO_WRITE, RESET_AUDIO = WS_OP_AUDIO_RESET, CLOSE_AUDIO = WS_OP_AUDIO_CLOSE };
 static uint32_t audio_rpc(struct packet *q,struct packet *r){return transport(q,r,1);}
 #include "../runtime/audio_api.h"
 static int limit(int k,rlim_t v) {struct rlimit r={v,v};return setrlimit(k,&r);}

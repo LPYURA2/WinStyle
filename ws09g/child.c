@@ -8,14 +8,10 @@
 #include "fixture.h"
 #include "policy.h"
 #include "../runtime/error.h"
-#define MAGIC 0x33505357u
-#define VERSION 3u
-#define CAP 256u
+#include "../runtime/wire.h"
 #define REQUEST_LIMIT 128u
 #define BAD ((void *)UINTPTR_MAX)
-enum { OPEN=1,READ_FILE,WRITE_FILE,CLOSE_FILE,SYNC_FILE,SEEK_FILE,DONE,OPEN_W };
-struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
-_Static_assert(sizeof(struct packet)==288,"wire size");
+enum { OPEN = WS_OP_FILE_OPEN, READ_FILE = WS_OP_FILE_READ, WRITE_FILE = WS_OP_FILE_WRITE, CLOSE_FILE = WS_OP_FILE_CLOSE, SYNC_FILE = WS_OP_FILE_SYNC, SEEK_FILE = WS_OP_FILE_SEEK, DONE = WS_OP_COMPLETE, OPEN_W = WS_OP_FILE_OPEN_W };
 static unsigned char *root,*arena;
 static uint32_t seq;
 static int broken;
@@ -50,28 +46,28 @@ static int range(const void *p,size_t n) {
     return x>=b&&x-b<=4096&&n<=4096-(x-b);
 }
 static int out_ok(uint32_t *p) {return range(p,4)&&!((uintptr_t)p%4);}
-enum { REG_CREATE=20,REG_OPEN,REG_SET,REG_QUERY,REG_DELETE,REG_CLOSE,REG_DONE };
+enum { REG_CREATE = WS_OP_REG_CREATE, REG_OPEN = WS_OP_REG_OPEN, REG_SET = WS_OP_REG_SET, REG_QUERY = WS_OP_REG_QUERY, REG_DELETE = WS_OP_REG_DELETE, REG_CLOSE = WS_OP_REG_CLOSE, REG_DONE = WS_OP_REG_COMPLETE };
 static uint32_t registry_rpc(struct packet *q,struct packet *r) {
     return transport(q,r,31);
 }
 #include "../runtime/file_api.h"
 #include "../runtime/registry_api.h"
-enum { OPEN_AUDIO=60,WRITE_AUDIO,RESET_AUDIO,CLOSE_AUDIO };
+enum { OPEN_AUDIO = WS_OP_AUDIO_OPEN, WRITE_AUDIO = WS_OP_AUDIO_WRITE, RESET_AUDIO = WS_OP_AUDIO_RESET, CLOSE_AUDIO = WS_OP_AUDIO_CLOSE };
 static uint32_t audio_rpc(struct packet *q,struct packet *r){return transport(q,r,1);}
 #include "../runtime/audio_api.h"
-enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,GUI_DONE,BLIT,FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT,SHARED_PRESENT,SET_TIMER,KILL_TIMER };
+enum { CREATE = WS_OP_GUI_CREATE, SHOW = WS_OP_GUI_SHOW, GETDC = WS_OP_GUI_GETDC, RELEASEDC = WS_OP_GUI_RELEASEDC, PIXEL = WS_OP_GUI_PIXEL, PEEK = WS_OP_GUI_PEEK, DESTROY = WS_OP_GUI_DESTROY, GUI_DONE = WS_OP_GUI_COMPLETE, BLIT = WS_OP_GUI_BLIT, FRAME_BEGIN = WS_OP_GUI_FRAME_BEGIN, FRAME_CHUNK = WS_OP_GUI_FRAME_CHUNK, FRAME_COMMIT = WS_OP_GUI_FRAME_COMMIT, SHARED_PRESENT = WS_OP_GUI_SHARED_PRESENT, SET_TIMER = WS_OP_GUI_SET_TIMER, KILL_TIMER = WS_OP_GUI_KILL_TIMER };
 #include "../runtime/gui_api.h"
 #define arena memory_arena
 #include "../runtime/memory.h"
 #undef arena
 #include "../runtime/process.h"
-enum { GET_PID=70 };
+enum { GET_PID = WS_OP_GET_PID };
 static uint32_t __attribute__((ms_abi,noinline)) get_pid(void) {
     struct packet q={.op=GET_PID},r;
     if(transport(&q,&r,31)||!r.b||r.b>UINT32_MAX)return 0;
     return (uint32_t)r.b;
 }
-enum { EVENT_CREATE=71,EVENT_SET,EVENT_RESET,EVENT_WAIT,EVENT_CLOSE };
+enum { EVENT_CREATE = WS_OP_EVENT_CREATE, EVENT_SET = WS_OP_EVENT_SET, EVENT_RESET = WS_OP_EVENT_RESET, EVENT_WAIT = WS_OP_EVENT_WAIT, EVENT_CLOSE = WS_OP_EVENT_CLOSE };
 #define EVENT_TAG (UINT64_C(1)<<63)
 static uint64_t event_call(uint32_t op,uint64_t a,uint64_t failure) {
     struct packet q={.op=op,.a=a},r;

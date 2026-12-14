@@ -8,13 +8,9 @@
 #include "fixture.h"
 #include "policy.h"
 
-#define MAGIC 0x33505357u
-#define VERSION 3u
-#define CAP 256u
+#include "../runtime/wire.h"
 #define BAD ((void *)UINTPTR_MAX)
-enum { OPEN_AUDIO=60,WRITE_AUDIO,RESET_AUDIO,CLOSE_AUDIO,DONE };
-struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
-_Static_assert(sizeof(struct packet)==288,"wire size");
+enum { OPEN_AUDIO = WS_OP_AUDIO_OPEN, WRITE_AUDIO = WS_OP_AUDIO_WRITE, RESET_AUDIO = WS_OP_AUDIO_RESET, CLOSE_AUDIO = WS_OP_AUDIO_CLOSE, DONE = WS_OP_AUDIO_COMPLETE };
 static unsigned char *root,*arena;
 static uint32_t seq;
 static int broken;

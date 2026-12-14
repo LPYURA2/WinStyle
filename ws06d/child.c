@@ -8,14 +8,10 @@
 #include "fixture.h"
 #include "policy.h"
 
-#define MAGIC 0x33505357u
-#define VERSION 3u
-#define CAP 256u
+#include "../runtime/wire.h"
 #define BAD ((void *)UINTPTR_MAX)
-enum { REG_CREATE=20,REG_OPEN,REG_SET,REG_QUERY,REG_DELETE,REG_CLOSE,REG_DONE };
+enum { REG_CREATE = WS_OP_REG_CREATE, REG_OPEN = WS_OP_REG_OPEN, REG_SET = WS_OP_REG_SET, REG_QUERY = WS_OP_REG_QUERY, REG_DELETE = WS_OP_REG_DELETE, REG_CLOSE = WS_OP_REG_CLOSE, REG_DONE = WS_OP_REG_COMPLETE };
 #define DONE REG_DONE
-struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
-_Static_assert(sizeof(struct packet)==288,"wire size");
 static unsigned char *root,*arena;
 static uint32_t seq;
 static int broken;

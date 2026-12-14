@@ -11,11 +11,9 @@
 #include "fixture.h"
 #include "policy.h"
 
-#define MAGIC 0x33505357u
-#define VERSION 3u
-#define CAP 256u
+#include "../runtime/wire.h"
 #define BAD ((void *)UINTPTR_MAX)
-enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT,FRAME_BEGIN,FRAME_CHUNK,FRAME_COMMIT,SHARED_PRESENT,SET_TIMER,KILL_TIMER };
+enum { CREATE = WS_OP_GUI_CREATE, SHOW = WS_OP_GUI_SHOW, GETDC = WS_OP_GUI_GETDC, RELEASEDC = WS_OP_GUI_RELEASEDC, PIXEL = WS_OP_GUI_PIXEL, PEEK = WS_OP_GUI_PEEK, DESTROY = WS_OP_GUI_DESTROY, DONE = WS_OP_GUI_COMPLETE, BLIT = WS_OP_GUI_BLIT, FRAME_BEGIN = WS_OP_GUI_FRAME_BEGIN, FRAME_CHUNK = WS_OP_GUI_FRAME_CHUNK, FRAME_COMMIT = WS_OP_GUI_FRAME_COMMIT, SHARED_PRESENT = WS_OP_GUI_SHARED_PRESENT, SET_TIMER = WS_OP_GUI_SET_TIMER, KILL_TIMER = WS_OP_GUI_KILL_TIMER };
 #ifdef WS_FRAME
 #define ARENA_SIZE 262144u
 #define REQUEST_LIMIT 2048u
@@ -23,8 +21,6 @@ enum { CREATE=40,SHOW,GETDC,RELEASEDC,PIXEL,PEEK,DESTROY,DONE,BLIT,FRAME_BEGIN,F
 #define ARENA_SIZE 4096u
 #define REQUEST_LIMIT 64u
 #endif
-struct packet {uint32_t magic,version,op,seq;uint64_t a,b;unsigned char data[CAP];};
-_Static_assert(sizeof(struct packet)==288,"wire size");
 static unsigned char *root,*arena;
 #ifdef WS_SHARED
 static unsigned char *shared_pixels;
