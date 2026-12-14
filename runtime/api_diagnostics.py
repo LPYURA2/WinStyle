@@ -4,14 +4,7 @@ from dataclasses import dataclass, field
 from pebind import ROOT
 from pecheck import Image, require
 from peresolve import Resolver, module_key, MAX_FORWARDERS
-from ws09g.embed import LIBRARIES as FIXTURE_LIBRARIES
-
-# Freeze a snapshot of the tested import contract. Names do not imply that
-# arbitrary arguments or applications are supported by the fixture runtime.
-PROFILE_NAME = 'WS-09G laboratory'
-RUNTIME_EXPORTS = {
-    library: frozenset(symbols) for library, symbols in FIXTURE_LIBRARIES.items()
-}
+from runtime.api_contract import PROFILE_NAME, RUNTIME_EXPORTS
 
 
 @dataclass(frozen=True)
