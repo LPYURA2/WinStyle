@@ -102,3 +102,5 @@
 - WS-11B: 83a77a5909f064838d8db2013ab868fcd67b9296, CI 49338522958 SUCCESS 527/527, 130553 fuzz. Common request routing accepted. WS-11A archived. Next WS-11C.
 
 - WS-11C: 3396177e34b2918ebbfc11085b1a59b710230c30, CI 49340275089 SUCCESS 534/534, 130553 fuzz. Shared handle translations accepted. WS-11B archived. Next WS-11D.
+
+- WS-11D: 71dd6eff30cd828ed9b21ac1a1cb39dbfd93fa1d, CI 49342626660 SUCCESS 541/541, 130553 fuzz. Independent C/Python wire contract accepted. WS-11C archived. Next WS-11E.
