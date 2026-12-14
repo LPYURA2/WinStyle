@@ -90,3 +90,5 @@
 - WS-10B: 2fbe180735d3fb53d13c9f907297fb792969cd96, CI 49326970306 SUCCESS 475/475, 130553 fuzz. Static API diagnostics accepted. WS-10A archived. Next WS-10C.
 
 - WS-10C: 018a5daa354a3413191184e7dba25933aae46238, CI 49327837622 SUCCESS 483/483, 130553 fuzz. Unified preparation report and independent API contract. WS-10B archived. Next WS-10D.
+
+- WS-10D: 130c5cc601780a917c9dc98438f0aaae3927886d, CI 49329027601 SUCCESS 494/494, 130553 fuzz. Static plan consistency verification accepted. WS-10C archived. Next WS-10E.
