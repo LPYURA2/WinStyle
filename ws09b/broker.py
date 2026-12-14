@@ -10,17 +10,23 @@ from wsbroker import ProtocolError
 from wsaudio import wav_bytes
 CHILD=Path(__file__).resolve().parents[1]/'build/ws09b/child'
 class Session(Services):
-    def __init__(self,files,grants,registry,sound,windows,user,app):
-        super().__init__(files,grants,registry,sound,user,app)
-        try:self.gui=gui.Session(windows,timers=True)
-        except BaseException:super().close();raise
-        self.guest_to_gui={};self.gui_to_guest={}
-        self.next_gui=1;self.snapshot=None
+    def __init__(self, files, grants, registry, sound, windows, user, app):
+        self.guest_to_gui = {}
+        self.gui_to_guest = {}
+        self.next_gui = 1
+        self.snapshot = None
+        super().__init__(files, grants, registry, sound, user, app)
+        self.gui = self._lifetime.acquire(
+            'windows', lambda: gui.Session(windows, timers=True),
+            lambda session: session.close())
+
     def close(self):
-        if not self.closed:
-            try:self.gui.close()
-            finally:
-                self.guest_to_gui.clear();self.gui_to_guest.clear();super().close()
+        try:
+            super().close()
+        finally:
+            self.guest_to_gui.clear()
+            self.gui_to_guest.clear()
+
     def _publish(self,internal):
         if not internal or internal in self.gui_to_guest:raise ProtocolError('GUI handle collision')
         # Existing service handles use low tags 0,1,2; GUI uses tag 3.

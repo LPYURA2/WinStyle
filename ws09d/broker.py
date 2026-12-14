@@ -15,17 +15,23 @@ EVENT_CREATE,EVENT_SET,EVENT_RESET,EVENT_WAIT,EVENT_CLOSE=range(71,76)
 EVENT_TAG=1<<63
 class Session(Services):
     request_limit = 128
-    def __init__(self,*args):
+    def __init__(self, *args):
+        self.event_handles = set()
         super().__init__(*args)
         try:
-            self.events=ResourceTable()
-            self.event_sid=self.events.open_session()
-            self.event_handles=set()
-        except BaseException:super().close();raise
+            self.events = ResourceTable()
+            self.event_sid = self._lifetime.acquire(
+                'events', self.events.open_session, self.events.close_session)
+        except BaseException:
+            self.close()
+            raise
+
     def close(self):
-        if not self.closed:
-            try:self.events.close_session(self.event_sid);self.event_handles.clear()
-            finally:super().close()
+        try:
+            super().close()
+        finally:
+            self.event_handles.clear()
+
     def dispatch(self,raw):
         if type(raw) is bytes and len(raw)==wire.PACKET.size:
             m,v,op,seq,a,b,data=wire.PACKET.unpack(raw)

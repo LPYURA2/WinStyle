@@ -7,26 +7,32 @@ from ws06d import broker as reg
 from wsbroker import ProtocolError
 from ws08a import broker as audio
 from wsaudio import wav_bytes
+from runtime.session_lifetime import SessionLifetime
 CHILD=Path(__file__).resolve().parents[1]/'build/ws09a/child'
 class Session:
     request_limit = file.MAX_REQUESTS
-    def __init__(self,files,grants,registry,sound,user,app):
-        self.file=file.Session(files,grants)
-        try:self.reg=reg.Session(registry,user,app)
-        except BaseException:self.file.close();raise
-        try:self.audio=audio.Session(sound)
-        except BaseException:
-            try:self.file.close()
-            finally:self.reg.close()
-            raise
-        self.seq=0;self.done=False;self.closed=False
-        self.handles={}
+    def __init__(self, files, grants, registry, sound, user, app):
+        self.seq = 0
+        self.done = False
+        self.handles = {}
+        self._lifetime = SessionLifetime()
+        self.file = self._lifetime.acquire(
+            'files', lambda: file.Session(files, grants), lambda session: session.close())
+        self.reg = self._lifetime.acquire(
+            'registry', lambda: reg.Session(registry, user, app), lambda session: session.close())
+        self.audio = self._lifetime.acquire(
+            'audio', lambda: audio.Session(sound), lambda session: session.close())
+
+    @property
+    def closed(self):
+        return self._lifetime.closed
+
     def close(self):
-        if not self.closed:
-            try:self.file.close()
-            finally:
-                try:self.reg.close()
-                finally:self.audio.close();self.handles.clear();self.closed=True
+        try:
+            self._lifetime.close()
+        finally:
+            self.handles.clear()
+
     def dispatch(self,raw):
         if self.closed or self.done or self.seq>=self.request_limit:raise ProtocolError('state')
         if type(raw) is not bytes or len(raw)!=file.PACKET.size:raise ProtocolError('size')
