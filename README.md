@@ -16,3 +16,6 @@ Main — проверенная база, archive/ — прежние верси
 
 
 
+
+## Текущая ветка WS-10E
+Статический CLI: python3 -m runtime.inspection_cli EXE --dll NAME=PATH. Только диагностика. 10 новых тестов (ожидаемо 504), CI pending. [Отчёт](docs/WS10E.md) · [Ограничения исполнения](docs/EXECUTION_READINESS.md).
