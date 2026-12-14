@@ -96,3 +96,5 @@
 - WS-10E: 279c85933a37e39fd2f7226f9346de5310c5a7a6, CI 49330435483 SUCCESS 504/504, 130553 fuzz. Static inspection CLI accepted. WS-10D archived. Next WS-10F.
 
 - WS-10F: e8c99b5ad912f2012a059c9e5c2ae5b854bcfeda, CI 49333073207 SUCCESS 511/511, 130553 fuzz. Unified laboratory interface accepted. WS-10E archived. Next WS-11A.
+
+- WS-11A: 1545178e34eb4b6e3917a62929e4db9a4b0c1eef, CI 49334872636 SUCCESS 519/519, 130553 fuzz. Common host resource lifetime accepted. WS-10F archived. Next WS-11B.
