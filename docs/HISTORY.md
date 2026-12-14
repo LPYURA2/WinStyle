@@ -86,3 +86,5 @@
 - WS-09G: 29bd4bc288ff6d11d9845286f3fa2be266d18914, CI 49321635613 SUCCESS 453/453, 130553 fuzz. Restricted thread lifecycle integrated. WS-09F archived. Next WS-10A load plan.
 
 - WS-10A: 945b2de9372e885a01bc17e1e000f830201eef8c, CI 49324095488 SUCCESS 463/463, 130553 fuzz. Static load plan accepted. WS-09G archived. Next WS-10B.
+
+- WS-10B: 2fbe180735d3fb53d13c9f907297fb792969cd96, CI 49326970306 SUCCESS 475/475, 130553 fuzz. Static API diagnostics accepted. WS-10A archived. Next WS-10C.
