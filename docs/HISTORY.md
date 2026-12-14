@@ -88,3 +88,5 @@
 - WS-10A: 945b2de9372e885a01bc17e1e000f830201eef8c, CI 49324095488 SUCCESS 463/463, 130553 fuzz. Static load plan accepted. WS-09G archived. Next WS-10B.
 
 - WS-10B: 2fbe180735d3fb53d13c9f907297fb792969cd96, CI 49326970306 SUCCESS 475/475, 130553 fuzz. Static API diagnostics accepted. WS-10A archived. Next WS-10C.
+
+- WS-10C: 018a5daa354a3413191184e7dba25933aae46238, CI 49327837622 SUCCESS 483/483, 130553 fuzz. Unified preparation report and independent API contract. WS-10B archived. Next WS-10D.
