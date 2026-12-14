@@ -8,7 +8,30 @@ from wsbroker import ProtocolError
 from ws08a import broker as audio
 from wsaudio import wav_bytes
 from runtime.session_lifetime import SessionLifetime
+from runtime.request_routing import ServiceRoute, decode_request
 CHILD=Path(__file__).resolve().parents[1]/'build/ws09a/child'
+# Explicit routing table: completion is handled by the session, not a backend.
+SERVICE_ROUTES = {
+    file.OPEN: ServiceRoute('file', 0, opens_handle=True),
+    file.OPEN_W: ServiceRoute('file', 0, opens_handle=True),
+    file.READ_FILE: ServiceRoute('file', 0),
+    file.WRITE_FILE: ServiceRoute('file', 0),
+    file.CLOSE_FILE: ServiceRoute('file', 0, closes_handle=True),
+    file.SYNC_FILE: ServiceRoute('file', 0),
+    file.SEEK_FILE: ServiceRoute('file', 0),
+    reg.CREATE: ServiceRoute('reg', 1, opens_handle=True),
+    reg.OPEN: ServiceRoute('reg', 1, opens_handle=True),
+    reg.SET: ServiceRoute('reg', 1),
+    reg.QUERY: ServiceRoute('reg', 1),
+    reg.DELETE: ServiceRoute('reg', 1),
+    reg.CLOSE: ServiceRoute('reg', 1, closes_handle=True),
+    audio.OPEN: ServiceRoute('audio', 2, opens_handle=True),
+    audio.WRITE: ServiceRoute('audio', 2),
+    audio.RESET: ServiceRoute('audio', 2),
+    audio.CLOSE: ServiceRoute('audio', 2, closes_handle=True),
+}
+
+
 class Session:
     request_limit = file.MAX_REQUESTS
     def __init__(self, files, grants, registry, sound, user, app):
@@ -33,40 +56,56 @@ class Session:
         finally:
             self.handles.clear()
 
-    def dispatch(self,raw):
-        if self.closed or self.done or self.seq>=self.request_limit:raise ProtocolError('state')
-        if type(raw) is not bytes or len(raw)!=file.PACKET.size:raise ProtocolError('size')
-        m,v,op,seq,a,b,data=file.PACKET.unpack(raw)
-        if (m,v,seq)!=(file.MAGIC,file.VERSION,self.seq+1):raise ProtocolError('header')
-        if op==file.DONE:
-            if a!=42 or b or any(data) or self.handles or self.file.handles or self.reg.handles or self.audio.h is not None:raise ProtocolError('result or leaked handle')
-            self.seq=seq;self.done=True
-            return file.packet(op,seq,0,1)
-        if op in (file.OPEN,file.OPEN_W,file.READ_FILE,file.WRITE_FILE,file.CLOSE_FILE,file.SYNC_FILE,file.SEEK_FILE):
-            backend=self.file;tag=0;opening=op in (file.OPEN,file.OPEN_W);closing=op==file.CLOSE_FILE
-        elif reg.CREATE<=op<=reg.CLOSE:
-            backend=self.reg;tag=1;opening=op in (reg.CREATE,reg.OPEN);closing=op==reg.CLOSE
-        elif audio.OPEN<=op<=audio.CLOSE:
-            backend=self.audio;tag=2;opening=op==audio.OPEN;closing=op==audio.CLOSE
-        else:raise ProtocolError('operation')
-        original=a
-        if not opening:
-            item=self.handles.get(a)
-            if item is None or item[0]!=tag:
-                # Still validate the operation framing in the proper backend.
-                a=0
-            else:a=item[1]
-        response=backend.dispatch(file.packet(op,backend.seq+1,a,b,data))
-        _,_,_,_,status,value,payload=file.PACKET.unpack(response)
-        self.seq=seq
-        if not status and opening:
-            if not 0<value<2**61:raise ProtocolError('backend handle range')
-            public=value*4+tag
-            if public in self.handles:raise ProtocolError('duplicate handle')
-            self.handles[public]=(tag,value);value=public
-        elif not status and closing:
+    def dispatch(self, raw):
+        request = decode_request(
+            raw, closed=self.closed, done=self.done,
+            sequence=self.seq, request_limit=self.request_limit,
+        )
+        return self._route_request(request)
+
+    def _check_completion(self):
+        if self.handles or self.file.handles or self.reg.handles or self.audio.h is not None:
+            raise ProtocolError('result or leaked handle')
+
+    def _route_request(self, request):
+        op, seq = request.operation, request.sequence
+        a, b, data = request.first, request.second, request.payload
+        if op == file.DONE:
+            self._check_completion()
+            if a != 42 or b or any(data):
+                raise ProtocolError('result or leaked handle')
+            self.seq = seq
+            self.done = True
+            return file.packet(op, seq, 0, 1)
+        route = SERVICE_ROUTES.get(op)
+        if route is None:
+            raise ProtocolError('operation')
+        return self._dispatch_service(request, route)
+
+    def _dispatch_service(self, request, route):
+        backend = getattr(self, route.backend)
+        original = request.first
+        handle = original
+        if not route.opens_handle:
+            item = self.handles.get(original)
+            # Even invalid handles go through the selected backend's framing checks.
+            handle = item[1] if item is not None and item[0] == route.tag else 0
+        response = backend.dispatch(file.packet(
+            request.operation, backend.seq + 1, handle, request.second, request.payload))
+        _, _, _, _, status, value, payload = file.PACKET.unpack(response)
+        self.seq = request.sequence
+        if not status and route.opens_handle:
+            if not 0 < value < 2**61:
+                raise ProtocolError('backend handle range')
+            public = value * 4 + route.tag
+            if public in self.handles:
+                raise ProtocolError('duplicate handle')
+            self.handles[public] = (route.tag, value)
+            value = public
+        elif not status and route.closes_handle:
             del self.handles[original]
-        return file.packet(op,seq,status,value,payload)
+        return file.packet(request.operation, request.sequence, status, value, payload)
+
 @dataclass(frozen=True)
 class Result:
     requests:int

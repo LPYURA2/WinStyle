@@ -36,15 +36,16 @@ class Session(Services):
     def _forget(self,internal):
         h=self.gui_to_guest.pop(internal)
         del self.guest_to_gui[h]
-    def dispatch(self,raw):
-        if self.closed or self.done or self.seq>=self.request_limit:raise ProtocolError('state')
-        if type(raw) is not bytes or len(raw)!=wire.PACKET.size:raise ProtocolError('size')
-        m,v,op,seq,a,b,data=wire.PACKET.unpack(raw)
-        if (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1):raise ProtocolError('header')
-        if op==wire.DONE and (self.guest_to_gui or self.gui.windows or self.gui.dcs):raise ProtocolError('GUI resource leak')
-        if not (gui.CREATE<=op<=gui.DESTROY or op in (gui.SET_TIMER,gui.KILL_TIMER)):
-            return super().dispatch(raw)
-        original=a
+    def _check_completion(self):
+        if self.guest_to_gui or self.gui.windows or self.gui.dcs:
+            raise ProtocolError('GUI resource leak')
+        super()._check_completion()
+
+    def _route_request(self, request):
+        op, seq = request.operation, request.sequence
+        a, b, data = request.first, request.second, request.payload
+        if not (gui.CREATE <= op <= gui.DESTROY or op in (gui.SET_TIMER, gui.KILL_TIMER)):
+            return super()._route_request(request)
         if op not in (gui.CREATE,gui.PEEK):
             # 0 is an invalid GUI handle; retain framing validation in backend.
             a=self.guest_to_gui.get(a,0)

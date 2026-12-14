@@ -32,29 +32,43 @@ class Session(Services):
         finally:
             self.event_handles.clear()
 
-    def dispatch(self,raw):
-        if type(raw) is bytes and len(raw)==wire.PACKET.size:
-            m,v,op,seq,a,b,data=wire.PACKET.unpack(raw)
-            if op==wire.DONE and self.event_handles:raise ProtocolError('event leak')
-            if EVENT_CREATE<=op<=EVENT_CLOSE:
-                if self.closed or self.done or self.seq>=self.request_limit or (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or b or any(data) or (op==EVENT_CREATE and a not in (0,1)):
-                    raise ProtocolError('event frame')
-                self.seq=seq
-                try:
-                    if op==EVENT_CREATE:
-                        h=self.events.create_event(self.event_sid,signaled=bool(a))
-                        if not 0<h<EVENT_TAG:raise ProtocolError('event handle range')
-                        value=EVENT_TAG|h;self.event_handles.add(value)
-                    else:
-                        if a not in self.event_handles:return wire.packet(op,seq,6)
-                        h=a^EVENT_TAG
-                        if op==EVENT_SET:self.events.set(self.event_sid,h,True);value=1
-                        elif op==EVENT_RESET:self.events.set(self.event_sid,h,False);value=1
-                        elif op==EVENT_WAIT:value=0 if self.events.query(self.event_sid,h) else 258
-                        else:self.events.close(self.event_sid,h);self.event_handles.remove(a);value=1
-                    return wire.packet(op,seq,0,value)
-                except ResourceError:return wire.packet(op,seq,6)
-        return super().dispatch(raw)
+    def _check_completion(self):
+        if self.event_handles:
+            raise ProtocolError('event leak')
+        super()._check_completion()
+
+    def _route_request(self, request):
+        op, seq = request.operation, request.sequence
+        if not EVENT_CREATE <= op <= EVENT_CLOSE:
+            return super()._route_request(request)
+        a = request.first
+        if request.second or any(request.payload) or (op == EVENT_CREATE and a not in (0, 1)):
+            raise ProtocolError('event frame')
+        self.seq = seq
+        try:
+            if op == EVENT_CREATE:
+                handle = self.events.create_event(self.event_sid, signaled=bool(a))
+                if not 0 < handle < EVENT_TAG:
+                    raise ProtocolError('event handle range')
+                value = EVENT_TAG | handle
+                self.event_handles.add(value)
+            else:
+                if a not in self.event_handles:
+                    return wire.packet(op, seq, 6)
+                handle = a ^ EVENT_TAG
+                if op in (EVENT_SET, EVENT_RESET):
+                    self.events.set(self.event_sid, handle, op == EVENT_SET)
+                    value = 1
+                elif op == EVENT_WAIT:
+                    value = 0 if self.events.query(self.event_sid, handle) else 258
+                else:
+                    self.events.close(self.event_sid, handle)
+                    self.event_handles.remove(a)
+                    value = 1
+            return wire.packet(op, seq, 0, value)
+        except ResourceError:
+            return wire.packet(op, seq, 6)
+
 
 @dataclass(frozen=True)
 class Result:

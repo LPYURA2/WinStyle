@@ -12,14 +12,15 @@ CHILD=Path(__file__).resolve().parents[1]/'build/ws09c/child'
 GET_PID=70
 class Session(Services):
     pid=None
-    def dispatch(self,raw):
-        if type(raw) is bytes and len(raw)==wire.PACKET.size:
-            m,v,op,seq,a,b,data=wire.PACKET.unpack(raw)
-            if op==GET_PID:
-                if self.closed or self.done or self.seq>=self.request_limit or (m,v,seq)!=(wire.MAGIC,wire.VERSION,self.seq+1) or a or b or any(data) or type(self.pid) is not int or not 0<self.pid<=0xffffffff:
-                    raise ProtocolError('process context')
-                self.seq=seq;return wire.packet(op,seq,0,self.pid)
-        return super().dispatch(raw)
+    def _route_request(self, request):
+        if request.operation != GET_PID:
+            return super()._route_request(request)
+        if (request.first or request.second or any(request.payload)
+                or type(self.pid) is not int or not 0 < self.pid <= 0xffffffff):
+            raise ProtocolError('process context')
+        self.seq = request.sequence
+        return wire.packet(GET_PID, request.sequence, 0, self.pid)
+
 
 @dataclass(frozen=True)
 class Result:
