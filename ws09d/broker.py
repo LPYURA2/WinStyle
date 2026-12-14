@@ -61,10 +61,15 @@ class Result:
     snapshot:tuple
     event_remaining:tuple
 def run(files,grants,registry,sound,windows,user='Alice',app='App',mode='normal'):
-    if mode not in ('normal','trap','readonly','released'):raise ValueError('fixed fixture mode')
+    return _run_owned_profile(CHILD, ('normal','trap','readonly','released'), files,grants,registry,sound,windows,user,app,mode)
+
+def _run_owned_profile(child_path, allowed_modes, files,grants,registry,sound,windows,user,app,mode):
+    """Internal supervisor for repository-built fixtures, not a public EXE launcher."""
+    if mode not in allowed_modes:
+        raise ValueError('fixed fixture mode')
     session=Session(files,grants,registry,sound,windows,user,app)
     try:
-        with subprocess.Popen([str(CHILD),mode],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,close_fds=True,start_new_session=True,bufsize=0,env={'LC_ALL':'C'}) as child:
+        with subprocess.Popen([str(child_path),mode],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,close_fds=True,start_new_session=True,bufsize=0,env={'LC_ALL':'C'}) as child:
             session.pid=child.pid
             deadline=time.monotonic()+wire.TIMEOUT
             try:
