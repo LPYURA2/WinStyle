@@ -3,6 +3,7 @@ import os,selectors,signal,subprocess,time
 from pathlib import Path
 from dataclasses import dataclass
 from ws09a.broker import Session as Services
+from runtime.session_handles import HandleKind
 from ws06b import broker as wire
 from ws07c import broker as gui
 from wswindows import WM_LBUTTONDOWN
@@ -11,33 +12,14 @@ from wsaudio import wav_bytes
 CHILD=Path(__file__).resolve().parents[1]/'build/ws09b/child'
 class Session(Services):
     def __init__(self, files, grants, registry, sound, windows, user, app):
-        self.guest_to_gui = {}
-        self.gui_to_guest = {}
-        self.next_gui = 1
         self.snapshot = None
         super().__init__(files, grants, registry, sound, user, app)
         self.gui = self._lifetime.acquire(
             'windows', lambda: gui.Session(windows, timers=True),
             lambda session: session.close())
 
-    def close(self):
-        try:
-            super().close()
-        finally:
-            self.guest_to_gui.clear()
-            self.gui_to_guest.clear()
-
-    def _publish(self,internal):
-        if not internal or internal in self.gui_to_guest:raise ProtocolError('GUI handle collision')
-        # Existing service handles use low tags 0,1,2; GUI uses tag 3.
-        h=self.next_gui*4+3;self.next_gui+=1
-        self.guest_to_gui[h]=internal;self.gui_to_guest[internal]=h
-        return h
-    def _forget(self,internal):
-        h=self.gui_to_guest.pop(internal)
-        del self.guest_to_gui[h]
     def _check_completion(self):
-        if self.guest_to_gui or self.gui.windows or self.gui.dcs:
+        if self.handles.count(HandleKind.GUI) or self.gui.windows or self.gui.dcs:
             raise ProtocolError('GUI resource leak')
         super()._check_completion()
 
@@ -48,8 +30,8 @@ class Session(Services):
             return super()._route_request(request)
         if op not in (gui.CREATE,gui.PEEK):
             # 0 is an invalid GUI handle; retain framing validation in backend.
-            a=self.guest_to_gui.get(a,0)
-        if op==gui.RELEASEDC:b=self.guest_to_gui.get(b,0)
+            a=self.handles.resolve(a, HandleKind.GUI)
+        if op==gui.RELEASEDC:b=self.handles.resolve(b, HandleKind.GUI)
         before=set(self.gui.dcs)
         snapshot=None
         if op==gui.DESTROY and a and a%2==0 and a//2 in self.gui.windows:
@@ -58,11 +40,11 @@ class Session(Services):
         _,_,_,_,status,value,payload=wire.PACKET.unpack(response)
         self.seq=seq
         if not status:
-            if op in (gui.CREATE,gui.GETDC):value=self._publish(value)
-            elif op==gui.RELEASEDC:self._forget(b)
+            if op in (gui.CREATE,gui.GETDC):value=self.handles.publish(HandleKind.GUI, value)
+            elif op==gui.RELEASEDC:self.handles.remove_backend(HandleKind.GUI, b)
             elif op==gui.DESTROY:
-                self._forget(a)
-                for dc in before-set(self.gui.dcs):self._forget(dc)
+                self.handles.remove_backend(HandleKind.GUI, a)
+                for dc in before-set(self.gui.dcs):self.handles.remove_backend(HandleKind.GUI, dc)
                 self.snapshot=snapshot
             elif op==gui.SHOW and b==5:
                 self.gui.service.host_focus(a//2)
@@ -70,8 +52,9 @@ class Session(Services):
                 self.gui.service.host_mouse(a//2,1,2,WM_LBUTTONDOWN)
             elif op==gui.PEEK and value==1:
                 parts=list(gui.MSG.unpack_from(payload))
-                if parts[0] not in self.gui_to_guest:raise ProtocolError('unknown message HWND')
-                parts[0]=self.gui_to_guest[parts[0]]
+                parts[0] = self.handles.public_for(HandleKind.GUI, parts[0])
+                if not parts[0]:
+                    raise ProtocolError('unknown message HWND')
                 payload=gui.MSG.pack(*parts)
         return wire.packet(op,seq,status,value,payload)
 

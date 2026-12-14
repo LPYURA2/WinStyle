@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from ws06b import broker as wire
 from wsbroker import ProtocolError
+from runtime.session_handles import HandleKind
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,6 @@ def decode_request(raw, *, closed, done, sequence, request_limit):
 @dataclass(frozen=True)
 class ServiceRoute:
     backend: str
-    tag: int
+    tag: HandleKind
     opens_handle: bool = False
     closes_handle: bool = False

@@ -4,6 +4,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from ws09c.broker import Session as Services
 from wsresources import ResourceTable,ResourceError
+from runtime.session_handles import EVENT_TAG, HandleKind
 from ws06b import broker as wire
 from ws07c import broker as gui
 from wswindows import WM_LBUTTONDOWN
@@ -12,11 +13,9 @@ from wsaudio import wav_bytes
 CHILD=Path(__file__).resolve().parents[1]/'build/ws09d/child'
 GET_PID=70
 EVENT_CREATE,EVENT_SET,EVENT_RESET,EVENT_WAIT,EVENT_CLOSE=range(71,76)
-EVENT_TAG=1<<63
 class Session(Services):
     request_limit = 128
     def __init__(self, *args):
-        self.event_handles = set()
         super().__init__(*args)
         try:
             self.events = ResourceTable()
@@ -26,14 +25,8 @@ class Session(Services):
             self.close()
             raise
 
-    def close(self):
-        try:
-            super().close()
-        finally:
-            self.event_handles.clear()
-
     def _check_completion(self):
-        if self.event_handles:
+        if self.handles.count(HandleKind.EVENT):
             raise ProtocolError('event leak')
         super()._check_completion()
 
@@ -48,14 +41,11 @@ class Session(Services):
         try:
             if op == EVENT_CREATE:
                 handle = self.events.create_event(self.event_sid, signaled=bool(a))
-                if not 0 < handle < EVENT_TAG:
-                    raise ProtocolError('event handle range')
-                value = EVENT_TAG | handle
-                self.event_handles.add(value)
+                value = self.handles.publish(HandleKind.EVENT, handle)
             else:
-                if a not in self.event_handles:
+                handle = self.handles.resolve(a, HandleKind.EVENT)
+                if not handle:
                     return wire.packet(op, seq, 6)
-                handle = a ^ EVENT_TAG
                 if op in (EVENT_SET, EVENT_RESET):
                     self.events.set(self.event_sid, handle, op == EVENT_SET)
                     value = 1
@@ -63,7 +53,7 @@ class Session(Services):
                     value = 0 if self.events.query(self.event_sid, handle) else 258
                 else:
                     self.events.close(self.event_sid, handle)
-                    self.event_handles.remove(a)
+                    self.handles.remove(a, HandleKind.EVENT)
                     value = 1
             return wire.packet(op, seq, 0, value)
         except ResourceError:

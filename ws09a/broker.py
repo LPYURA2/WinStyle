@@ -9,26 +9,27 @@ from ws08a import broker as audio
 from wsaudio import wav_bytes
 from runtime.session_lifetime import SessionLifetime
 from runtime.request_routing import ServiceRoute, decode_request
+from runtime.session_handles import HandleKind, SessionHandles
 CHILD=Path(__file__).resolve().parents[1]/'build/ws09a/child'
 # Explicit routing table: completion is handled by the session, not a backend.
 SERVICE_ROUTES = {
-    file.OPEN: ServiceRoute('file', 0, opens_handle=True),
-    file.OPEN_W: ServiceRoute('file', 0, opens_handle=True),
-    file.READ_FILE: ServiceRoute('file', 0),
-    file.WRITE_FILE: ServiceRoute('file', 0),
-    file.CLOSE_FILE: ServiceRoute('file', 0, closes_handle=True),
-    file.SYNC_FILE: ServiceRoute('file', 0),
-    file.SEEK_FILE: ServiceRoute('file', 0),
-    reg.CREATE: ServiceRoute('reg', 1, opens_handle=True),
-    reg.OPEN: ServiceRoute('reg', 1, opens_handle=True),
-    reg.SET: ServiceRoute('reg', 1),
-    reg.QUERY: ServiceRoute('reg', 1),
-    reg.DELETE: ServiceRoute('reg', 1),
-    reg.CLOSE: ServiceRoute('reg', 1, closes_handle=True),
-    audio.OPEN: ServiceRoute('audio', 2, opens_handle=True),
-    audio.WRITE: ServiceRoute('audio', 2),
-    audio.RESET: ServiceRoute('audio', 2),
-    audio.CLOSE: ServiceRoute('audio', 2, closes_handle=True),
+    file.OPEN: ServiceRoute('file', HandleKind.FILE, opens_handle=True),
+    file.OPEN_W: ServiceRoute('file', HandleKind.FILE, opens_handle=True),
+    file.READ_FILE: ServiceRoute('file', HandleKind.FILE),
+    file.WRITE_FILE: ServiceRoute('file', HandleKind.FILE),
+    file.CLOSE_FILE: ServiceRoute('file', HandleKind.FILE, closes_handle=True),
+    file.SYNC_FILE: ServiceRoute('file', HandleKind.FILE),
+    file.SEEK_FILE: ServiceRoute('file', HandleKind.FILE),
+    reg.CREATE: ServiceRoute('reg', HandleKind.REGISTRY, opens_handle=True),
+    reg.OPEN: ServiceRoute('reg', HandleKind.REGISTRY, opens_handle=True),
+    reg.SET: ServiceRoute('reg', HandleKind.REGISTRY),
+    reg.QUERY: ServiceRoute('reg', HandleKind.REGISTRY),
+    reg.DELETE: ServiceRoute('reg', HandleKind.REGISTRY),
+    reg.CLOSE: ServiceRoute('reg', HandleKind.REGISTRY, closes_handle=True),
+    audio.OPEN: ServiceRoute('audio', HandleKind.AUDIO, opens_handle=True),
+    audio.WRITE: ServiceRoute('audio', HandleKind.AUDIO),
+    audio.RESET: ServiceRoute('audio', HandleKind.AUDIO),
+    audio.CLOSE: ServiceRoute('audio', HandleKind.AUDIO, closes_handle=True),
 }
 
 
@@ -37,7 +38,7 @@ class Session:
     def __init__(self, files, grants, registry, sound, user, app):
         self.seq = 0
         self.done = False
-        self.handles = {}
+        self.handles = SessionHandles()
         self._lifetime = SessionLifetime()
         self.file = self._lifetime.acquire(
             'files', lambda: file.Session(files, grants), lambda session: session.close())
@@ -64,7 +65,8 @@ class Session:
         return self._route_request(request)
 
     def _check_completion(self):
-        if self.handles or self.file.handles or self.reg.handles or self.audio.h is not None:
+        if (any(self.handles.count(kind) for kind in (HandleKind.FILE, HandleKind.REGISTRY, HandleKind.AUDIO))
+                or self.file.handles or self.reg.handles or self.audio.h is not None):
             raise ProtocolError('result or leaked handle')
 
     def _route_request(self, request):
@@ -87,23 +89,16 @@ class Session:
         original = request.first
         handle = original
         if not route.opens_handle:
-            item = self.handles.get(original)
             # Even invalid handles go through the selected backend's framing checks.
-            handle = item[1] if item is not None and item[0] == route.tag else 0
+            handle = self.handles.resolve(original, route.tag)
         response = backend.dispatch(file.packet(
             request.operation, backend.seq + 1, handle, request.second, request.payload))
         _, _, _, _, status, value, payload = file.PACKET.unpack(response)
         self.seq = request.sequence
         if not status and route.opens_handle:
-            if not 0 < value < 2**61:
-                raise ProtocolError('backend handle range')
-            public = value * 4 + route.tag
-            if public in self.handles:
-                raise ProtocolError('duplicate handle')
-            self.handles[public] = (route.tag, value)
-            value = public
+            value = self.handles.publish(route.tag, value)
         elif not status and route.closes_handle:
-            del self.handles[original]
+            self.handles.remove(original, route.tag)
         return file.packet(request.operation, request.sequence, status, value, payload)
 
 @dataclass(frozen=True)
