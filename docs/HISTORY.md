@@ -80,3 +80,5 @@
 - WS-09D.1: 45bb802c3e4ab65eeb92624b53ff37c827c3734c, CI 49286422577 SUCCESS 432/432, 130553 fuzz. Unified event resources and bounded request budget. WS-09C restored to main and archived. ENGINEERING.md and WININT.md added. Next WS-09E.
 
 - WS-09E: ef47e22228957de74f4f2426484fbdd012be0865, CI 49288648710 SUCCESS 438/438, 130553 fuzz. Fixed owned DLL lifecycle integrated. WS-09D.1 archived. Next WS-09F.
+
+- WS-09F: 2ca0be4e940fff79b2a63a929738c2f00d5c71cf, CI 49319813271 SUCCESS 445/445, 130553 fuzz. Integrated two native TLS contexts. WS-09E archived. Owner added Blender and future accelerated graphics/game compatibility; GRAPHICS.md. Next WS-09G.
