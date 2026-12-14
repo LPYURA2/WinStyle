@@ -98,3 +98,5 @@
 - WS-10F: e8c99b5ad912f2012a059c9e5c2ae5b854bcfeda, CI 49333073207 SUCCESS 511/511, 130553 fuzz. Unified laboratory interface accepted. WS-10E archived. Next WS-11A.
 
 - WS-11A: 1545178e34eb4b6e3917a62929e4db9a4b0c1eef, CI 49334872636 SUCCESS 519/519, 130553 fuzz. Common host resource lifetime accepted. WS-10F archived. Next WS-11B.
+
+- WS-11B: 83a77a5909f064838d8db2013ab868fcd67b9296, CI 49338522958 SUCCESS 527/527, 130553 fuzz. Common request routing accepted. WS-11A archived. Next WS-11C.
