@@ -17,3 +17,6 @@ Main — проверенная база, archive/ — прежние верси
 
 
 
+
+## Текущая ветка WS-10F
+Единый интерфейс собственных испытаний: после сборки python3 -m runtime.lab_interface integration или expected-trap. 7 новых тестов (ожидаемо 511), CI pending. [Отчёт](docs/WS10F.md).
