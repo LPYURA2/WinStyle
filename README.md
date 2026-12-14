@@ -12,3 +12,6 @@ Linux x86-64: sh run.sh; sh run_sanitizers.sh. Использовать толь
 Main — проверенная база, archive/ — прежние версии, feature/ — этапы. Только LPYURA2/WinStyle. StyleOS и ядро не трогать. Сначала самостоятельная версия.
 
 [Отчёт WS-10E](docs/WS10E.md). [Ограничения исполнения](docs/EXECUTION_READINESS.md). [Отчёт WS-10F](docs/WS10F.md). [Отчёт WS-11A](docs/WS11A.md). [Отчёт WS-11B](docs/WS11B.md). [Отчёт WS-11C](docs/WS11C.md). [Отчёт WS-11D](docs/WS11D.md). Следующий этап WS-11E — независимая таблица привязок API.
+
+## Текущая ветка WS-11E
+Общий реестр 56 API bindings, используемый C-кодом и проверяемый при сборке PE. 7 новых тестов (ожидаемо 548), CI pending. [Отчёт](docs/WS11E.md).

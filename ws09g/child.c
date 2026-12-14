@@ -130,68 +130,12 @@ int main(int argc,char **argv) {
     if(root==MAP_FAILED||arena==MAP_FAILED||reserved==MAP_FAILED) return 70;
     memory_arena=((uintptr_t)reserved+ARENA-1)&~((uintptr_t)ARENA-1);
     memcpy(root,fixture,sizeof fixture);
-    PATCH(CreateFileA,create_file);
-    PATCH(CreateFileW,create_file_w);
-    PATCH(ReadFile,read_file);
-    PATCH(WriteFile,write_file);
-    PATCH(CloseHandle,close_combined_resource);
-    PATCH(CreateThread,create_lifecycle_thread);
-    PATCH(GetExitCodeThread,get_lifecycle_exit_code);
-    PATCH(LoadLibraryA,load);
-    PATCH(GetProcAddress,proc);
-    PATCH(FreeLibrary,dll_release);
-    PATCH(CreateEventW,create_event);
-    PATCH(SetEvent,set_event);
-    PATCH(ResetEvent,reset_event);
-    PATCH(WaitForSingleObject,wait_resource);
-    PATCH(FlushFileBuffers,sync_file);
-    PATCH(SetFilePointerEx,seek_file);
-    PATCH(GetLastError,get_last_error);
-    PATCH(SetLastError,set_last_error);
-    PATCH(GetCurrentProcessId,get_pid);
-    PATCH(GetCurrentThreadId,get_thread_id);
-    PATCH(TlsAlloc,tls_alloc);
-    PATCH(TlsFree,tls_free);
-    PATCH(TlsGetValue,tls_get);
-    PATCH(TlsSetValue,tls_set);
-    PATCH(GetCommandLineW,command_line);
-    PATCH(GetModuleHandleW,module_handle);
-    PATCH(GetModuleFileNameW,module_filename);
-    PATCH(VirtualAlloc,alloc);
-    PATCH(VirtualProtect,protect);
-    PATCH(VirtualFree,mem_release);
-    PATCH(RegCreateKeyExW,create_key);
-    PATCH(RegOpenKeyExW,open_existing);
-    PATCH(RegSetValueExW,set_value);
-    PATCH(RegQueryValueExW,query_value);
-    PATCH(RegDeleteValueW,delete_value);
-    PATCH(RegCloseKey,close_key);
-    PATCH(waveOutOpen,open_audio);
-    PATCH(waveOutPrepareHeader,prepare_audio);
-    PATCH(waveOutWrite,write_audio);
-    PATCH(waveOutUnprepareHeader,unprepare_audio);
-    PATCH(waveOutReset,reset_audio);
-    PATCH(waveOutClose,close_audio);
-    PATCH(CreateWindowExW,create_window);
-    PATCH(ShowWindow,show_window);
-    PATCH(GetDC,get_dc);
-    PATCH(ReleaseDC,release_dc);
-    PATCH(SetPixel,set_pixel);
+    /* The fixed profile has a single, build-checked binding registry. */
+#define WS_API(library, name, implementation) PATCH(name, implementation);
+#include "../runtime/api_bindings.def"
+#undef WS_API
 #ifdef WS_RASTER
     PATCH(SetDIBitsToDevice,set_dib);
-#endif
-    PATCH(PeekMessageW,peek_message);
-    PATCH(DestroyWindow,destroy_window);
-#ifdef WS_CLASSES
-    PATCH(RegisterClassW,register_class);
-    PATCH(UnregisterClassW,unregister_class);
-    PATCH(DispatchMessageW,dispatch_message);
-    PATCH(DefWindowProcW,def_window_proc);
-    PATCH(PostQuitMessage,post_quit);
-#ifdef WS_TIMERS
-    PATCH(SetTimer,set_timer);
-    PATCH(KillTimer,kill_timer);
-#endif
 #endif
 
     if(mprotect(root,sizeof fixture,PROT_READ)||mprotect(root+FIX_CODE,FIX_CODE_SIZE,PROT_READ|PROT_EXEC)) return 70;

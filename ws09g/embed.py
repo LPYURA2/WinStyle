@@ -3,6 +3,7 @@ from pathlib import Path
 
 from pecheck import Image, require
 from runtime.profile import inspect_fixture
+from runtime.api_binding import load_bindings, describe_slots
 from ws05a.embed import dll_fixture
 from ws09f.embed import LIBRARIES as PREVIOUS_LIBRARIES
 
@@ -47,6 +48,7 @@ def prepare(raw):
         raw, APIS, extra_dirs=(0,), library=LIBRARIES,
     )
     require(all(code <= target < code + span for target in callbacks.values()), 'callback range')
+    describe_slots(load_bindings(), slots, len(data))
     return data, entry, code, span, slots, callbacks
 
 
