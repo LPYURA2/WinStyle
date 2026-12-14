@@ -84,3 +84,5 @@
 - WS-09F: 2ca0be4e940fff79b2a63a929738c2f00d5c71cf, CI 49319813271 SUCCESS 445/445, 130553 fuzz. Integrated two native TLS contexts. WS-09E archived. Owner added Blender and future accelerated graphics/game compatibility; GRAPHICS.md. Next WS-09G.
 
 - WS-09G: 29bd4bc288ff6d11d9845286f3fa2be266d18914, CI 49321635613 SUCCESS 453/453, 130553 fuzz. Restricted thread lifecycle integrated. WS-09F archived. Next WS-10A load plan.
+
+- WS-10A: 945b2de9372e885a01bc17e1e000f830201eef8c, CI 49324095488 SUCCESS 463/463, 130553 fuzz. Static load plan accepted. WS-09G archived. Next WS-10B.
