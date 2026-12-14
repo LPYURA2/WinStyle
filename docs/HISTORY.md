@@ -82,3 +82,5 @@
 - WS-09E: ef47e22228957de74f4f2426484fbdd012be0865, CI 49288648710 SUCCESS 438/438, 130553 fuzz. Fixed owned DLL lifecycle integrated. WS-09D.1 archived. Next WS-09F.
 
 - WS-09F: 2ca0be4e940fff79b2a63a929738c2f00d5c71cf, CI 49319813271 SUCCESS 445/445, 130553 fuzz. Integrated two native TLS contexts. WS-09E archived. Owner added Blender and future accelerated graphics/game compatibility; GRAPHICS.md. Next WS-09G.
+
+- WS-09G: 29bd4bc288ff6d11d9845286f3fa2be266d18914, CI 49321635613 SUCCESS 453/453, 130553 fuzz. Restricted thread lifecycle integrated. WS-09F archived. Next WS-10A load plan.
