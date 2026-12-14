@@ -12,27 +12,12 @@
 #define BAD ((void *)UINTPTR_MAX)
 enum { OPEN = WS_OP_FILE_OPEN, READ_FILE = WS_OP_FILE_READ, WRITE_FILE = WS_OP_FILE_WRITE, CLOSE_FILE = WS_OP_FILE_CLOSE, SYNC_FILE = WS_OP_FILE_SYNC, SEEK_FILE = WS_OP_FILE_SEEK, DONE = WS_OP_COMPLETE, OPEN_W = WS_OP_FILE_OPEN_W };
 static unsigned char *root,*arena;
-static uint32_t seq;
-static int broken;
-static int transfer(long nr,int fd,void *buf,size_t n) {
-    unsigned char *p=buf;
-    while(n) {
-        long k=syscall(nr,fd,p,n);
-        if(k<0&&errno==EINTR) continue;
-        if(k<=0||(size_t)k>n) return -1;
-        p+=k;n-=(size_t)k;
-    }
-    return 0;
-}
-static uint32_t transport(struct packet *q,struct packet *r,uint32_t failure) {
-    if(broken||seq>=64) return failure;
-    q->magic=MAGIC;q->version=VERSION;q->seq=++seq;
-    memset(r,0,sizeof *r);
-    if(transfer(SYS_write,1,q,sizeof *q)||transfer(SYS_read,0,r,sizeof *r)||
-       r->magic!=MAGIC||r->version!=VERSION||r->op!=q->op||r->seq!=seq||r->a>65535) {
-        broken=1;return failure;
-    }
-    return (uint32_t)r->a;
+#include "../runtime/native_transport.h"
+static struct WsNativeTransport channel = {.request_limit = 64u};
+
+static uint32_t transport(struct packet *request, struct packet *response, uint32_t failure)
+{
+    return ws_exchange_packet(&channel, request, response, failure);
 }
 static int rpc(struct packet *q,struct packet *r) {
     uint32_t status=transport(q,r,31);
@@ -155,5 +140,5 @@ int main(int argc,char **argv) {
     uint64_t result=entry(mode,arena);
     for(unsigned i=0;i<SLOTS;i++) if(state[i]) _exit(74);
     struct packet q={.op=DONE,.a=result},r;
-    _exit(!broken&&result==42&&rpc(&q,&r)&&r.b==1?0:73);
+    _exit(!channel.broken&&result==42&&rpc(&q,&r)&&r.b==1?0:73);
 }
